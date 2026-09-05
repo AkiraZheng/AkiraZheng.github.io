@@ -45,7 +45,7 @@ Stage-2 PTE bits (4KB granule, with FEAT_HACDBS):
 
 - **DBM=1 + AP=RO**：→ guest 写直接成功，不再 trap
 
-**硬件在 DBM=1 的前提下，出现permission fault的时候自动恢复写权限** —— 即 "writable-dirty → writable-clean"。这是 ARM ARM DDI 0487M.b 白纸黑字的描述。
+**硬件在 DBM=1 的前提下，出现permission fault的时候自动恢复写权限** —— 即 "writable-dirty → writable-clean"。这是 ARMDDI 0487M.b 白纸黑字的描述。
 
 # 二、hw\_entries 数据结构与编码
 
@@ -667,9 +667,9 @@ HACDBS 不是"硬件替代软件做所有页表管理"，而是"硬件接管软�
 
 所以 **hw\_entries = HDBSS**，是同一个内存结构在软件侧起的不同名字。
 
-## 10.2 ARM ARM 规范里 HDBSS 的定义
+## 10.2 ARM规范里 HDBSS 的定义
 
-**ARM ARM 原文：**
+**ARM原文：**
 
 > "The HDBSS is a structure in memory that consists of a sequence of 8-byte entries, each describing a translation table entry to be processed by the FEAT\_HACDBS mechanism."
 > 

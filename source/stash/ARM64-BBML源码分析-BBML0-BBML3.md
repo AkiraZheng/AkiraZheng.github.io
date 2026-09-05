@@ -11,7 +11,7 @@ categories:
 
 > **源码基线**: Linux 7.2-rc7 + BBML3 系列 patch(含 Mikołaj Lenczewski 的 BBML2 四部曲 `3eb06f6ce3af`/`5aa4b625762e`/`212c439bdd8f`/`83bbd6be7d17`,以及 BBML3 演进 `f8d0751426dd`/`267b481d0b94`/`06468bc3c936`/`4955df16ff99`)
 >
-> **Spec 基线**: 本文以 **PE/MMU 侧 spec(ARM ARM, DDI 0487M.b)为主**,所有架构规则原文均引自 ARM ARM;SMMU spec(IHI 0070H.a)只在 ARM ARM 未给出具体软件序列的地方作补充,并明确标注来源
+> **Spec 基线**: 本文以 **PE/MMU 侧 spec(ARM ARM, DDI 0487M.b)为主**,所有架构规则原文均引自 ARM ARM;SMMU spec(IHI 0070H.a)只在 ARM未给出具体软件序列的地方作补充,并明确标注来源
 >
 > **代码范围**: `arch/arm64/mm/`(contpte.c / mmu.c)、`arch/arm64/kernel/cpufeature.c`、`arch/arm64/kvm/hyp/pgtable.c`、`drivers/iommu/arm/arm-smmu-v3/`(仅 SVA 一节)
 >
@@ -53,7 +53,7 @@ categories:
 
 ### 1.2 Spec 对"TLB entry"的定义(为什么两个对象缺一不可)
 
-ARM ARM D8.17 对 TLB entry 的定义非常宽:
+ARMD8.17 对 TLB entry 的定义非常宽:
 
 - **RRVJDB(TLB entry 的宽定义)**:TLB entry 不只是"TLB 里的翻译缓存"——任何持有页表 entry 的结构都算,包括中间级 walk cache 和 walk 硬件的临时寄存器(原文见附录A);
 - **RFFWJK(TLB 无硬件一致性)**:TLB 不保证与页表修改自动保持一致——data cache 有硬件一致性协议(MESI),TLB 没有,必须软件显式维护(原文见附录A)。这就是 BBM 存在的根本原因:**页表改了,硬件缓存不会自动跟着改**。
@@ -493,11 +493,11 @@ BBM 六步序列里出现了三次 DSB,先弄清这两个屏障:
 
 ---
 
-## 三、ARM ARM 的 BBM 规则(本文 spec 引用均出自 DDI 0487M.b)
+## 三、ARM的 BBM 规则(本文 spec 引用均出自 DDI 0487M.b)
 
 ### 3.1 哪些修改必须 BBM:RWHZWS
 
-ARM ARM D8.17.1 用一条规则列出了必须走 BBM 序列的全部场景:
+ARMD8.17.1 用一条规则列出了必须走 BBM 序列的全部场景:
 
 | 必须走 BBM 的修改 |
 |---|
@@ -688,7 +688,7 @@ CPU 的 BBM 支持级别由 `ID_AA64MMFR2_EL1.BBM`(bits [55:52])报告:
 
 ### 4.3 BBML1:nT 位方案
 
-ARM ARM 把各级别与软件可选路径的关系写成一条规则:
+ARM把各级别与软件可选路径的关系写成一条规则:
 
 - **RKFLJB(级别与可选路径)**:改 table/block 大小时
 	- 无 BBML1 → 必须 BBM
@@ -729,7 +729,7 @@ TLB 命中优先于 walk——命中就不查内存,miss 才读内存描述符�
 
 即:**TLBI 清"过去"(已缓存的旧副本),nT 管"未来"(空窗期内 walk 不许重缓存)——两者配合让替换(④)发生的瞬间系统零副本。** "性能差"(IDXRJK)的原因是空窗期每次访问都要 walk、TLB 不填充。
 
-**BBML1 的完整软件序列**(ARM ARM 只说"可以用 nT",逐步序列是 SMMU spec IHI 0070H.a 3.21.1.2 以 Note 形式给出的权威操作;CPU 侧软件遵循同样的模式):
+**BBML1 的完整软件序列**(ARM只说"可以用 nT",逐步序列是 SMMU spec IHI 0070H.a 3.21.1.2 以 Note 形式给出的权威操作;CPU 侧软件遵循同样的模式):
 
 **拆大页(block → pages,最常见,如热迁移拆大页)——必须 nT-first,四步:**
 
@@ -761,7 +761,7 @@ TLB 命中优先于 walk——命中就不查内存,miss 才读内存描述符�
 
 **"BBML1 是不是不用 break 把旧 TLB entry 写成 invalid?"** ——软件根本无法直接写 TLB entry。BBML1 全程 Valid=1、没有"置 invalid"这一步,靠的是 nT(阻止未来缓存)+ TLBI(清理过去缓存)的组合,而不是"写 invalid"。
 
-**SMMU 与 PE 的严格度差异**(SMMU spec 3.21.1.2,原文见附录B):PE 侧允许对 nT=1 报 Translation fault(ARM ARM fault-checking 序列第 8 步),SMMU Level 1 明确**禁止**此 fault——SMMU 比 PE 更严格,因为设备的翻译 fault 更难恢复。
+**SMMU 与 PE 的严格度差异**(SMMU spec 3.21.1.2,原文见附录B):PE 侧允许对 nT=1 报 Translation fault(ARMfault-checking 序列第 8 步),SMMU Level 1 明确**禁止**此 fault——SMMU 比 PE 更严格,因为设备的翻译 fault 更难恢复。
 
 **BBML1 与 Contiguous bit**:BBML1 还顺带放开了 Contiguous bit 的修改:
 
@@ -809,7 +809,7 @@ RKFLJB 第三条:软件**直接改**,不 invalid、不用 nT、无中间 TLBI,�
 - **"一致结果"≠"择优返回"**:架构不规定返回旧还是新,只保证返回的是某一条 entry 的**完整**翻译(OA + 权限 + 属性都来自同一条);**具体返回旧 2MB 还是新 4KB = IMPLEMENTATION DEFINED**(厂商硬件自己定,没有"优先新""优先大"之类的架构规则);因为 BBML2 的前提是 RPVTFW(OA 和属性都没变,只变了粒度),旧 2MB 和新 4KB 的 OA + 属性本就一致,返回哪个都正确;
 - **"abort"≠"不返回"**:abort 是报 TLB conflict abort **异常**,访问以异常结束(不是静默丢弃)。
 
-ARM ARM 侧的表述就是 3.3 的 RNGLXZ/RJQQTC;SMMU spec(3.21.1.3,原文见附录B)说得更工程化:**忽略 nT 位、自动消解任何 multi-hit 场景、F_TLB_CONFLICT 永不发生;翻译至多使用一条匹配 entry 的信息,绝不组合多条 entry、不组合描述符更新前后的状态。**
+ARM侧的表述就是 3.3 的 RNGLXZ/RJQQTC;SMMU spec(3.21.1.3,原文见附录B)说得更工程化:**忽略 nT 位、自动消解任何 multi-hit 场景、F_TLB_CONFLICT 永不发生;翻译至多使用一条匹配 entry 的信息,绝不组合多条 entry、不组合描述符更新前后的状态。**
 
 **注意一个关键差异**:CPU 侧 BBML2 **不禁止** TLB conflict abort——
 
@@ -955,7 +955,7 @@ note right of SW : abort上下文不被\n递归abort打断
 
 > **RFC 预览**:社区已有 KVM 侧 BBML3 的 RFC(Mostafa Saleh / Google,两个 patch),落在 `BBML3` 分支未合入主线——见 5.7 节。
 
-KVM 的 stage2 是 **PE MMU 的第二级翻译**:VTTBR_EL2 指向页表,由 EL2 软件管理、PE 硬件遍历——所以前文所有 ARM ARM 规则直接适用。
+KVM 的 stage2 是 **PE MMU 的第二级翻译**:VTTBR_EL2 指向页表,由 EL2 软件管理、PE 硬件遍历——所以前文所有 ARM规则直接适用。
 
 - **策略**:KVM **不检测** `ID_AA64MMFR2_EL1.BBM`,无条件按 BBML0 假设实现——在任何硬件上都正确,代价是每次拆页的 TLBI 开销和 fault 窗口;
 - **嵌套虚拟化**:KVM 还向 Guest 隐藏该字段(nested.c 的 `limit_nv_id_registers` 强制 Guest 看到 BBM=0),因为 S1/S2 由不同实体管理时 BBM 保证无法跨级维护。
@@ -1448,7 +1448,7 @@ if (FIELD_GET(IDR3_BBM, reg) == 2)
     smmu->features |= ARM_SMMU_FEAT_BBML2;
 ```
 
-SMMU spec(IHI 0070H.a)比 ARM ARM 更严格:IDR3.BBM==2 时**保证 F_TLB_CONFLICT 永不发生**(3.21.1.3)——SMMU 的 BBML2 就等价于 ARM 的 BBML3(noabort)。所以内核的 `ARM_SMMU_FEAT_BBML2` 本质是"SMMU 侧的 BBML3"。
+SMMU spec(IHI 0070H.a)比 ARM更严格:IDR3.BBM==2 时**保证 F_TLB_CONFLICT 永不发生**(3.21.1.3)——SMMU 的 BBML2 就等价于 ARM 的 BBML3(noabort)。所以内核的 `ARM_SMMU_FEAT_BBML2` 本质是"SMMU 侧的 BBML3"。
 
 **② SVA 门控——CPU 和 SMMU 双侧都满足才开 SVA:**
 
