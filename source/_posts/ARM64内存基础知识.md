@@ -60,7 +60,7 @@ ISB：指令屏障，清空 ISB 后面的指令，并把还没执行的指令丢
     ▼
 物理内存管理器
     ├── 伙伴系统 (Buddy System)
-    ├── SLUB分配器(SLAB已被淘汰)
+    ├── SLAB/SLUB分配器
     ├── 每CPU页框缓存
     └── 内存区域管理 (ZONE)
     │
@@ -597,13 +597,13 @@ $ numactl --cpunodebind=0 --membind=0 ./my_program
 
 <img src=2026-08-22-02-08-28.png>
 
-## struct Zone/struct Page/vmemmap
+## struct Zone/struct Page/struct mem_map数组
 
 **物理内存是字节编址的**，每个地址对应一个字节。
 
 但以字节为单位管理整个物理内存太细碎，所以内核以 **页（PAGE_SIZE，通常4KB）** 为基本单位来组织和管理物理内存。
 
-物理内存被划分为一个个固定大小的页，每个页称为**页帧（Page Frame）**，它是物理内存管理的基础单位。内核用一个 `page` 结构体来描述每一个页帧，所有页帧的 `page` 结构体通过 vmemmap 虚拟地址空间进行映射和访问。
+物理内存被划分为一个个固定大小的页，每个页称为**页帧（Page Frame）**，它是物理内存管理的基础单位。内核用一个 `page` 结构体来描述每一个页帧，所有页帧的 `page` 结构体组成 `mem_map` 数组。
 
 ### malloc 申请内存时的两层分配
 
@@ -644,7 +644,7 @@ glibc 内存池够用？
     - 如 `ZONE_DMA`（DMA 专用低地址区）
     - `ZONE_NORMAL`（普通区，内核最常用）
     - `ZONE_HIGHMEM`（高端内存区，32 位特有）
-- **`page`**（Page）：描述一个**页帧**，即一个 4KB 的物理页。每个页帧对应一个 `page` 结构体，所有 `page` 通过 vmemmap 虚拟地址空间映射。
+- **`page`**（Page）：描述一个**页帧**，即一个 4KB 的物理页。每个页帧对应一个 `page` 结构体，所有 `page` 组成 `mem_map` 数组。
 
 三者的层级关系：
 
@@ -655,7 +655,7 @@ pg_data_t (Node)
         ├── ZONE_NORMAL
         └── ZONE_HIGHMEM
               └── free_area[] (Buddy System)
-                    └── page (Page Frame) → vmemmap
+                    └── page (Page Frame) → mem_map 数组
 ```
 
 <img src=2026-08-22-03-10-17.png>
@@ -664,155 +664,27 @@ pg_data_t (Node)
 
 <img src=2026-08-22-03-43-46.png>
 
-其中，**vmemmap**（Virtual Memory Map，虚拟内存映射）是一片专门预留的内核虚拟地址空间，为每个物理页帧映射一个 `page` 结构体。ARM64 上 vmemmap 起始地址由 `VMEMMAP_START` 定义，**PFN 就是 vmemmap 虚拟数组的下标**，因此可以 O(1) 找到对应的 `page` 结构体：
+其中，`mem_map` 是一个 `page` 结构体数组，存的是 page 本身的结构体，而不是 *page指针，**PFN 就是数组下标**，因此可以 O(1) 找到对应的 `page` 结构体：
 
 ```c
-// PFN 到 page 结构体的转换，本质就是 vmemmap 虚拟数组取下标
+// PFN 到 page 结构体的转换，本质就是数组取下标
+struct page *page = mem_map + pfn;
+// 或者等价地
 struct page *page = pfn_to_page(pfn);
-// 等价于: vmemmap + pfn（vmemmap 是 struct page 虚拟数组的首地址）
 ```
 
 ```c
-// vmemmap 的本质：
-// 把物理内存全部 page 结构体铺在一整段连续的内核虚拟地址上
-// struct page *  = vmemmap + pfn
-//                              ▲ 物理页帧号就是数组下标
+// mem_map 的类型是指向 struct page 的指针，但它指向的是一个连续的 struct page 数组
+struct page *mem_map;
 
-// 为什么用虚拟映射而不是直接一个全局数组？
-// 因为 NUMA 系统上物理内存本身不连续（有空洞），
-// 直接数组会导致下标和 PFN 无法一一对应；
-// vmemmap 按需填充虚拟页表，空洞区域可以不映射，节省物理内存
+// 本质上是：
+// struct page mem_map[];  ← 这才是真相
+
+// mem_map[pfn] 拿到的就是一个完整的 struct page 结构体（不是指针）
+// mem_map + pfn 得到的是 struct page *，指向数组中第 pfn 个元素
 ```
 
-**vmemmap 是物理内存管理的基石——伙伴系统分配/释放物理页、page cache 关联文件、LRU 页面回收等操作，都需要先通过 vmemmap 找到 `page` 结构体，再操作其中的状态字段。**
-
-## struct folio：物理页的类型安全视图
-
-vmemmap 里存的是 `struct page`，但读现代内核代码时还会大量遇到 `struct folio`。它是什么？和 `struct page` 什么关系？是不是大页专用？
-
-**folio 不是新的页类型，也不是 `struct page` 的替代品，而是同一块内存的类型安全视图。** `struct page` 从上世纪就是物理页的唯一描述符，至今没变；`struct folio` 是 6.1 内核引入的**类型契约**，专门解决复合页（THP、大页）时代的一个顽疾：内核代码拿到一个 page，必须时刻警惕它是 head 还是 tail，在 tail page 上误操作状态字段（比如标脏、调引用计数）是整类 bug 的来源。folio 的设计哲学是**类型系统替你查 compound**：你拿到的 `struct folio *` 保证指向 head page，编译期就杜绝误操作。
-
-### 铁证：folio 内嵌 struct page
-
-看 `struct folio` 的定义（`include/linux/mm_types.h`），它的第一个 union 里躺着一个完整的 `struct page`：
-
-```c
-/* linux/include/linux/mm_types.h */
-struct folio {
-    union {
-        struct {
-            /* folio 自己的字段命名，与 page 一一对应 */
-            memdesc_flags_t flags;
-            union { struct list_head lru; ... };
-            struct address_space *mapping;
-            ...
-        };
-        struct page page;    /* <- 不是"包含"一个 page，是强制布局重合 */
-    };
-    /* 后续三个 union 覆盖 tail page 的内存，存大 folio 专用字段 */
-};
-```
-
-嵌入 `struct page` 的目的不是存数据，而是**强制编译器把 folio 的字段排布得和 page 完全一致**。内核还配了编译期断言逐字段锁定偏移：
-
-```c
-/* linux/include/linux/mm_types.h */
-#define FOLIO_MATCH(pg, fl) \
-    static_assert(offsetof(struct page, pg) == offsetof(struct folio, fl))
-FOLIO_MATCH(flags, flags);          // page->flags 和 folio->flags 偏移必须相同
-FOLIO_MATCH(lru, lru);
-FOLIO_MATCH(mapping, mapping);
-FOLIO_MATCH(_mapcount, _mapcount);
-FOLIO_MATCH(_refcount, _refcount);
-```
-
-效果：`(struct folio *)page` 这个指针强转永远合法，两边读写同一块内存完全等价。内核自己的注释也明说这是过渡态设计（"the union with struct page is transitional"）——物理上是一块内存，API 层在向 folio 迁移。
-
-### page_folio()：零成本的视角切换
-
-两种视角的转换靠 `page_folio()` 宏（`include/linux/page-flags.h`）：
-
-```c
-/* linux/include/linux/page-flags.h */
-#define page_folio(p)  ((struct folio *)_compound_head(p))
-```
-
-`_compound_head()` 的行为按页的身份分两种：
-
-- **普通 4K 页 / head page**：`compound_info` 的 bit 0 为 0，直接返回自己，**恒等转换，指针值都不变**
-- **tail page**：`compound_info` 的 bit 0 为 1（低位存着指向 head 的指针），沿它回到 head page
-
-```
-2MB THP (order-9) assembled by prep_compound_page():
-
-  head page                    tail 1                     tail 511
-+------------------+   +----------------------+   +----------------------+
-| flags: Head      |   | compound_info =      |   | compound_info =      |
-| lru/mapping/...  |   |   &head | 1 (bit0=1) |   |   &head | 1          |
-| = folio's full   |   | rest reused by folio |   | (mostly idle)        |
-|   metadata       |   | _large_mapcount etc. |   |                      |
-+------------------+   +----------------------+   +----------------------+
-        ^                        ^
-        |   page_folio(any of them) lands here
-        +-- struct folio * points here
-```
-
-大页装配时（`__GFP_COMP` 触发 `prep_compound_page()`），tail page 的描述符内存大部分闲置（mapping、refcount 都不用，状态全在 head 上），folio 定义就把这些空间**回收复用**，存只有大 folio 才需要的字段（`_large_mapcount`、`_pincount`、hugetlb 的 subpool 等）。一份内存，两种解读，这正是 C union 的经典用法。
-
-### folio 不是页类型
-
-**常见误解**：folio 是某种页类型（比如大页专用），普通页用 page。
-
-**正确理解**：每个物理页都属于恰好一个 folio，folio 是统一描述符：
-
-| 页类型 | struct page 数量 | folio 数量 | 关系 |
-|---|---|---|---|
-| 普通 4K 页 | 1 | 1 | folio == page（同一个指针） |
-| THP 2M 页 | 512 | 1 | folio 指向 head，包含 512 个 page |
-| hugetlb 大页 | N（取决于大小） | 1 | 同上 |
-
-分类轴是**后备存储**（匿名 / file-backed / shmem），与 folio 无关。分配一个普通页后 `page_folio()` 得到的 folio 就是这个 page 自己。
-
-### 分配视角：新旧 API 操作同一块内存
-
-以脏页标志为例。`PG_dirty` 定义用的 policy 是 `PF_HEAD`（`include/linux/page-flags.h`），展开后自动做 `compound_head()` 归一：
-
-```c
-/* 旧 API */
-SetPageDirty(page);
-  // -> set_bit(PG_dirty, &compound_head(page)->flags)  内部也归一到 head!
-
-/* 新 API */
-folio_mark_dirty(folio);
-  // -> set_bit(PG_dirty, &folio->flags)                直接操作 head
-```
-
-两个调用最终执行的是**同一个 set_bit，作用在同一块内存上**。分配侧同理：
-
-```c
-/* linux/mm/mempolicy.c, folio_alloc 的实现 */
-struct folio *folio_alloc_noprof(gfp_t gfp, unsigned int order)
-{
-    return page_rmappable_folio(alloc_pages_noprof(gfp | __GFP_COMP, order));
-    //                        ^ alloc_page 侧    ^ 内部就是 (struct folio *)page 强转
-}
-```
-
-新分配 API = 旧分配 API + 一个 C 强转。分配大页只需改 order 并加 `__GFP_COMP`（触发复合页装配）：
-
-```c
-struct folio *normal = folio_alloc(GFP_KERNEL, 0);          // 4KB 基础页
-struct folio *large  = folio_alloc(GFP_KERNEL | __GFP_COMP, 9);  // 2MB 大页
-```
-
-### 什么时候用 page，什么时候用 folio
-
-现代内核的 LRU、脏页跟踪、swap、writeback 子系统已全部基于 folio API（`lruvec_add_folio()`、`folio_mark_dirty()`、`folio_test_dirty()` 等），但底层存储仍是 struct page。选择标准只有一条，**按哪个粒度操作**：
-
-- 按 4K 粒度遍历（`page++` 逐页处理，如清 MTE 标签）→ `struct page`
-- 按逻辑单元操作（标脏、计引用、挂 LRU、判断大页）→ `struct folio`（保证落在 head）
-
-这也是 `pfn_to_page()` 返回 `struct page` 而不是 folio 的原因：PFN 天生是基础页粒度，返回的可能是某个 folio 中间的 tail page；要不要归一到 head 是调用者的语义决策，原始映射不该替你做。
+**`mem_map` 是物理内存管理的基石——伙伴系统分配/释放物理页、page cache 关联文件、LRU 页面回收等操作，都需要先通过 `mem_map` 找到 `page` 结构体，再操作其中的状态字段。**
 
 ## 伙伴系统
 
@@ -829,7 +701,7 @@ struct folio *large  = folio_alloc(GFP_KERNEL | __GFP_COMP, 9);  // 2MB 大页
 
 <img src=2026-08-22-03-45-05.png>
 
-如何找到伙伴？通过 **PFN 的 XOR 运算**算出伙伴的 PFN，再用 `pfn_to_page()` 取到伙伴的 `page` 结构体：
+如何找到伙伴？通过 **PFN 的 XOR 运算**算出伙伴的 PFN，再用 `mem_map` 下标取到伙伴的 `page` 结构体：
 
 ```text
 伙伴 PFN = 当前 PFN ^ (1 << order)
@@ -849,7 +721,7 @@ order 2（4页）：PFN=0 的伙伴是 PFN=4    (0 ^ 4 = 4)
 ```c
 // 释放 order n 的块，起始 PFN 为 pfn
 buddy_pfn = pfn ^ (1 << order);           // 1. XOR 算出伙伴 PFN
-buddy_page = pfn_to_page(buddy_pfn);      // 2. 通过 vmemmap 取到伙伴的 page 结构体
+buddy_page = mem_map + buddy_pfn;         // 2. 通过 mem_map 下标取到伙伴的 page 结构体
 // 3. 检查 buddy_page 的状态：是否空闲？order 是否相同？
 // 4. 如果伙伴也空闲，从链表摘除伙伴，合并成 order+1 的新块
 // 5. 新块的 PFN = min(pfn, buddy_pfn)，递归向上继续找伙伴
