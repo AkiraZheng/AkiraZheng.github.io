@@ -60,7 +60,7 @@ ISB：指令屏障，清空 ISB 后面的指令，并把还没执行的指令丢
     ▼
 物理内存管理器
     ├── 伙伴系统 (Buddy System)
-    ├── SLAB/SLUB分配器
+    ├── SLAB/SLUB分配器(SLAB已被淘汰)
     ├── 每CPU页框缓存
     └── 内存区域管理 (ZONE)
     │
@@ -655,7 +655,7 @@ pg_data_t (Node)
         ├── ZONE_NORMAL
         └── ZONE_HIGHMEM
               └── free_area[] (Buddy System)
-                    └── page (Page Frame) → mem_map 数组
+                    └── page (Page Frame) → mem_map 数组(mem_map数组已改名为vmemmap)
 ```
 
 <img src=2026-08-22-03-10-17.png>
@@ -667,8 +667,9 @@ pg_data_t (Node)
 其中，`mem_map` 是一个 `page` 结构体数组，存的是 page 本身的结构体，而不是 *page指针，**PFN 就是数组下标**，因此可以 O(1) 找到对应的 `page` 结构体：
 
 ```c
-// PFN 到 page 结构体的转换，本质就是数组取下标
+// PFN 到 page 结构体的转换，本质就是 mem_map 虚拟数组取下标
 struct page *page = mem_map + pfn;
+//mem_map 是 struct page 虚拟数组的首地址，拿到的 page 是页表描述符的 VA(新版本代码中也从 page 转为 folio 了)
 // 或者等价地
 struct page *page = pfn_to_page(pfn);
 ```
@@ -701,7 +702,7 @@ struct page *mem_map;
 
 <img src=2026-08-22-03-45-05.png>
 
-如何找到伙伴？通过 **PFN 的 XOR 运算**算出伙伴的 PFN，再用 `mem_map` 下标取到伙伴的 `page` 结构体：
+如何找到伙伴？通过 **PFN 的 XOR 运算**算出伙伴的 PFN，再用 `pfn_to_page()` 取到伙伴的 `page` 结构体：
 
 ```text
 伙伴 PFN = 当前 PFN ^ (1 << order)
@@ -721,7 +722,7 @@ order 2（4页）：PFN=0 的伙伴是 PFN=4    (0 ^ 4 = 4)
 ```c
 // 释放 order n 的块，起始 PFN 为 pfn
 buddy_pfn = pfn ^ (1 << order);           // 1. XOR 算出伙伴 PFN
-buddy_page = mem_map + buddy_pfn;         // 2. 通过 mem_map 下标取到伙伴的 page 结构体
+buddy_page = pfn_to_page(buddy_pfn);      // 2. 通过 mem_map[] 取到伙伴的 page 结构体 VA
 // 3. 检查 buddy_page 的状态：是否空闲？order 是否相同？
 // 4. 如果伙伴也空闲，从链表摘除伙伴，合并成 order+1 的新块
 // 5. 新块的 PFN = min(pfn, buddy_pfn)，递归向上继续找伙伴
