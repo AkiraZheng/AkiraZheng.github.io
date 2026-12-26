@@ -1,0 +1,4045 @@
+<!DOCTYPE html>
+<html lang="en">
+    <!-- title -->
+
+
+    
+
+<!-- keywords -->
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="author" content="AkiraZheng">
+    <meta name="renderer" content="webkit">
+    <meta name="copyright" content="AkiraZheng">
+    
+        <meta name="keywords" content="hexo,hexo-theme,hexo-blog">
+    
+    <meta name="description" content="">
+    <meta name="description" content="CubeSandbox（下称 Cube）用 microVM 做沙箱。快照是暂停、回滚、克隆的基础能力；增量快照只保存上次快照后被写过的页，所以需要先回答：哪些页被写过？由谁观察？观察成本多高？ Cube 在 ARM 上先后有三代标脏方式：  host S1：从 VMM 进程页表的 CoW &#x2F; soft-dirty 副作用反推脏页； KVM S2：用 KVM stage-2 的 dirty log">
+<meta property="og:type" content="article">
+<meta property="og:title" content="虚拟化：Cube ARM 增量快照标脏的几种方式">
+<meta property="og:url" content="https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/index.html">
+<meta property="og:site_name" content="Hexo">
+<meta property="og:description" content="CubeSandbox（下称 Cube）用 microVM 做沙箱。快照是暂停、回滚、克隆的基础能力；增量快照只保存上次快照后被写过的页，所以需要先回答：哪些页被写过？由谁观察？观察成本多高？ Cube 在 ARM 上先后有三代标脏方式：  host S1：从 VMM 进程页表的 CoW &#x2F; soft-dirty 副作用反推脏页； KVM S2：用 KVM stage-2 的 dirty log">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-26T10:05:00.000Z">
+<meta property="article:modified_time" content="2026-12-26T10:00:00.001Z">
+<meta property="article:author" content="AkiraZheng">
+<meta name="twitter:card" content="summary">
+    <meta http-equiv="Cache-control" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <link rel="icon" href="/assets/yueyue.jpg">
+    
+    <title>虚拟化：Cube ARM 增量快照标脏的几种方式 · AkiraZheng&#39;s Time</title>
+    <!-- /*! loadCSS. [c]2017 Filament Group, Inc. MIT License */
+/* This file is meant as a standalone workflow for
+- testing support for link[rel=preload]
+- enabling async CSS loading in browsers that do not support rel=preload
+- applying rel preload css once loaded, whether supported or not.
+*/ -->
+<script>
+    (function (w) {
+        'use strict'
+        // rel=preload support test
+        if (!w.loadCSS) {
+            w.loadCSS = function () {}
+        }
+        // define on the loadCSS obj
+        var rp = (loadCSS.relpreload = {})
+        // rel=preload feature support test
+        // runs once and returns a function for compat purposes
+        rp.support = (function () {
+            var ret
+            try {
+                ret = w.document.createElement('link').relList.supports('preload')
+            } catch (e) {
+                ret = false
+            }
+            return function () {
+                return ret
+            }
+        })()
+
+        // if preload isn't supported, get an asynchronous load by using a non-matching media attribute
+        // then change that media back to its intended value on load
+        rp.bindMediaToggle = function (link) {
+            // remember existing media attr for ultimate state, or default to 'all'
+            var finalMedia = link.media || 'all'
+
+            function enableStylesheet() {
+                link.media = finalMedia
+            }
+
+            // bind load handlers to enable media
+            if (link.addEventListener) {
+                link.addEventListener('load', enableStylesheet)
+            } else if (link.attachEvent) {
+                link.attachEvent('onload', enableStylesheet)
+            }
+
+            // Set rel and non-applicable media type to start an async request
+            // note: timeout allows this to happen async to let rendering continue in IE
+            setTimeout(function () {
+                link.rel = 'stylesheet'
+                link.media = 'only x'
+            })
+            // also enable media after 3 seconds,
+            // which will catch very old browsers (android 2.x, old firefox) that don't support onload on link
+            setTimeout(enableStylesheet, 3000)
+        }
+
+        // loop through link elements in DOM
+        rp.poly = function () {
+            // double check this to prevent external calls from running
+            if (rp.support()) {
+                return
+            }
+            var links = w.document.getElementsByTagName('link')
+            for (var i = 0; i < links.length; i++) {
+                var link = links[i]
+                // qualify links to those with rel=preload and as=style attrs
+                if (
+                    link.rel === 'preload' &&
+                    link.getAttribute('as') === 'style' &&
+                    !link.getAttribute('data-loadcss')
+                ) {
+                    // prevent rerunning on link
+                    link.setAttribute('data-loadcss', true)
+                    // bind listeners to toggle media back
+                    rp.bindMediaToggle(link)
+                }
+            }
+        }
+
+        // if unsupported, run the polyfill
+        if (!rp.support()) {
+            // run once at least
+            rp.poly()
+
+            // rerun poly on an interval until onload
+            var run = w.setInterval(rp.poly, 500)
+            if (w.addEventListener) {
+                w.addEventListener('load', function () {
+                    rp.poly()
+                    w.clearInterval(run)
+                })
+            } else if (w.attachEvent) {
+                w.attachEvent('onload', function () {
+                    rp.poly()
+                    w.clearInterval(run)
+                })
+            }
+        }
+
+        // commonjs
+        if (typeof exports !== 'undefined') {
+            exports.loadCSS = loadCSS
+        } else {
+            w.loadCSS = loadCSS
+        }
+    })(typeof global !== 'undefined' ? global : this)
+</script>
+
+    <style type="text/css">
+    @font-face {
+        font-family: 'Oswald-Regular';
+        src: url("/font/Oswald-Regular.ttf");
+    }
+
+    body {
+        margin: 0;
+    }
+
+    header,
+    footer,
+    .back-top,
+    .sidebar,
+    .container,
+    .site-intro-meta,
+    .toc-wrapper {
+        display: none;
+    }
+
+    .site-intro {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        /* height: 50vh; */
+        overflow: hidden;
+    }
+
+    .site-intro-placeholder {
+        position: absolute;
+        z-index: -2;
+        top: 0;
+        left: 0;
+        width: calc(100% + 300px);
+        height: 100%;
+        background: repeating-linear-gradient(-45deg, #444 0, #444 80px, #333 80px, #333 160px);
+        background-position: center center;
+        transform: translate3d(-226px, 0, 0);
+        animation: gradient-move 2.5s ease-out 0s infinite;
+    }
+
+    @keyframes gradient-move {
+        0% {
+            transform: translate3d(-226px, 0, 0);
+        }
+        100% {
+            transform: translate3d(0, 0, 0);
+        }
+    }
+</style>
+
+    <link rel="preload" href="/css/style.css?v=20211217" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20211217" as="style">
+    <link rel="stylesheet" href="/css/dark.css">
+    <link rel="stylesheet" href="/css/mobile.css?v=20211217" media="(max-width: 960px)">
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20211217" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20211217" as="script">
+    <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
+    <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
+    <!-- algolia -->
+    
+        <script>
+            var hits = JSON.parse('{"per_page":10}')
+            var labels = JSON.parse('{"input_placeholder":"Search for Posts","hits_empty":"We did not find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}')
+
+            var algolia = {
+                applicationID: 'OG7KZ1ED66',
+                apiKey: '8daa81c36784d89945ec12e46f72de54',
+                indexName: 'hexo_blog_index',
+                hits: hits,
+                labels: labels
+            }
+        </script>
+    
+    <!-- 百度统计  -->
+    
+    <!-- 谷歌统计  -->
+    
+<meta name="generator" content="Hexo 5.4.2"></head>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script type="text/javascript">
+        if (typeof window.$ == undefined) {
+            console.warn('jquery load from jsdelivr failed, will load local script')
+            document.write('<script src="/lib/jquery.min.js" />')
+        }
+    </script>
+    
+        <body class="post-body">
+    
+        <!-- header -->
+        <header class="header header-mobile">
+    <!-- top read progress line -->
+    <div class="header-element">
+        <div class="read-progress"></div>
+    </div>
+    <!-- sidebar menu button -->
+    <div class="header-element">
+        
+            <div class="header-sidebar-menu">
+        
+            
+                <div style="padding-left: 1px;">&#xe775;</div>
+            
+        </div>
+    </div>
+    <!-- header actions -->
+    <div class="header-actions">
+        <!-- theme mode switch button -->
+        <span class="header-theme-btn header-element">
+            <i class="fas fa-adjust"></i>
+        </span>
+        <!-- back to home page text -->
+        <span class="home-link header-element">
+            <a href=/>AkiraZheng's Time.</a>
+        </span>
+    </div>
+    <!-- toggle banner for post layout -->
+    
+        
+            <div class="banner">
+        
+            <div class="blog-title header-element">
+                <a href="/">AkiraZheng&#39;s Time.</a>
+            </div>
+            <div class="post-title header-element">
+                <a href="#" class="post-name">虚拟化：Cube ARM 增量快照标脏的几种方式</a>
+            </div>
+        </div>
+    
+</header>
+
+        <!-- fixed footer -->
+        <footer class="footer-fixed">
+    <!-- back to top button -->
+    <div class="footer-fixed-element">
+        
+            <div class="back-top back-top-hidden">
+        
+        
+            <div>&#xe639;</div>
+        
+        </div>
+    </div>
+</footer>
+
+        <!-- wrapper -->
+        <div class="wrapper">
+            <div class="site-intro" style="
+
+
+
+
+
+
+
+    height:50vh;
+
+">
+    
+    <!-- 主页  -->
+    
+        
+    <!-- 404页  -->
+            
+    <div class="site-intro-placeholder"></div>
+    <div class="site-intro-img" style="background-image: url(/intro/post-bg.jpg)"></div>
+    <div class="site-intro-meta">
+        <!-- 标题  -->
+        <h1 class="intro-title">
+            <!-- 主页  -->
+            
+                虚拟化：Cube ARM 增量快照标脏的几种方式
+            <!-- 404 -->
+            
+        </h1>
+        <!-- 副标题 -->
+        <p class="intro-subtitle">
+            <!-- 主页副标题  -->
+            
+                
+            <!-- 404 -->
+            
+        </p>
+        <!-- 文章页 meta -->
+        
+            <div class="post-intros">
+                <!-- 文章页标签  -->
+                
+                
+                    <div class="post-intro-read">
+                        <span>Word count: <span class="post-count word-count">7.3k</span>Reading time: <span class="post-count reading-time">30 min</span></span>
+                    </div>
+                
+                <div class="post-intro-meta">
+                    <!-- 撰写日期 -->
+                    <span class="iconfont-archer post-intro-calander">&#xe676;</span>
+                    <span class="post-intro-time">2026/12/26</span>
+                    <!-- busuanzi -->
+                    
+                        <span id="busuanzi_container_page_pv" class="busuanzi-pv">
+                            <span class="iconfont-archer post-intro-busuanzi">&#xe602;</span>
+                            <span id="busuanzi_value_page_pv"></span>
+                        </span>
+                    
+                    <!-- 文章分享 -->
+                    <span class="share-wrapper">
+                        <span class="iconfont-archer share-icon">&#xe71d;</span>
+                        <span class="share-text">Share</span>
+                        <ul class="share-list">
+                            <li class="iconfont-archer share-qr" data-type="qr">&#xe75b;
+                                <div class="share-qrcode"></div>
+                            </li>
+                            <li class="iconfont-archer" data-type="weibo">&#xe619;</li>
+                            <li class="iconfont-archer" data-type="qzone">&#xe62e;</li>
+                            <li class="iconfont-archer" data-type="twitter">&#xe634;</li>
+                            <li class="iconfont-archer" data-type="facebook">&#xe67a;</li>
+                        </ul>
+                    </span>
+                </div>
+            </div>
+        
+    </div>
+</div>
+
+            <script>
+  // get user agent
+  function getBrowserVersions() {
+    var u = window.navigator.userAgent
+    return {
+      userAgent: u,
+      trident: u.indexOf('Trident') > -1, //IE内核
+      presto: u.indexOf('Presto') > -1, //opera内核
+      webKit: u.indexOf('AppleWebKit') > -1, //苹果、谷歌内核
+      gecko: u.indexOf('Gecko') > -1 && u.indexOf('KHTML') == -1, //火狐内核
+      mobile: !!u.match(/AppleWebKit.*Mobile.*/), //是否为移动终端
+      ios: !!u.match(/\(i[^;]+;( U;)? CPU.+Mac OS X/), //ios终端
+      android: u.indexOf('Android') > -1 || u.indexOf('Linux') > -1, //android终端或者uc浏览器
+      iPhone: u.indexOf('iPhone') > -1 || u.indexOf('Mac') > -1, //是否为iPhone或者安卓QQ浏览器
+      iPad: u.indexOf('iPad') > -1, //是否为iPad
+      webApp: u.indexOf('Safari') == -1, //是否为web应用程序，没有头部与底部
+      weixin: u.indexOf('MicroMessenger') == -1, //是否为微信浏览器
+      uc: u.indexOf('UCBrowser') > -1, //是否为android下的UC浏览器
+    }
+  }
+  var browser = {
+    versions: getBrowserVersions(),
+  }
+  console.log('userAgent: ' + browser.versions.userAgent)
+
+  // callback
+  function fontLoaded() {
+    console.log('font loaded')
+    if (document.getElementsByClassName('site-intro-meta')) {
+      document
+        .getElementsByClassName('intro-title')[0]
+        .classList.add('intro-fade-in')
+      document
+        .getElementsByClassName('intro-subtitle')[0]
+        .classList.add('intro-fade-in')
+      var postIntros = document.getElementsByClassName('post-intros')[0]
+      if (postIntros) {
+        postIntros.classList.add('post-fade-in')
+      }
+    }
+  }
+
+  // UC不支持跨域，所以直接显示
+  function asyncCb() {
+    if (browser.versions.uc) {
+      console.log('UCBrowser')
+      fontLoaded()
+    } else {
+      WebFont.load({
+        custom: {
+          families: ['Oswald-Regular'],
+        },
+        loading: function () {
+          // 所有字体开始加载
+          // console.log('font loading');
+        },
+        active: function () {
+          // 所有字体已渲染
+          fontLoaded()
+        },
+        inactive: function () {
+          // 字体预加载失败，无效字体或浏览器不支持加载
+          console.log('inactive: timeout')
+          fontLoaded()
+        },
+        timeout: 5000, // Set the timeout to two seconds
+      })
+    }
+  }
+
+  function asyncErr() {
+    console.warn('script load from CDN failed, will load local script')
+  }
+
+  // load webfont-loader async, and add callback function
+  function async(u, cb, err) {
+    var d = document,
+      t = 'script',
+      o = d.createElement(t),
+      s = d.getElementsByTagName(t)[0]
+    o.src = u
+    if (cb) {
+      o.addEventListener(
+        'load',
+        function (e) {
+          cb(null, e)
+        },
+        false
+      )
+    }
+    if (err) {
+      o.addEventListener(
+        'error',
+        function (e) {
+          err(null, e)
+        },
+        false
+      )
+    }
+    s.parentNode.insertBefore(o, s)
+  }
+
+  var asyncLoadWithFallBack = function (arr, success, reject) {
+    var currReject = function () {
+      reject()
+      arr.shift()
+      if (arr.length) async(arr[0], success, currReject)
+    }
+
+    async(arr[0], success, currReject)
+  }
+
+  asyncLoadWithFallBack(
+    [
+      'https://cdn.jsdelivr.net/npm/webfontloader@1.6.28/webfontloader.min.js',
+      'https://cdn.bootcss.com/webfont/1.6.28/webfontloader.js',
+      "/lib/webfontloader.min.js",
+    ],
+    asyncCb,
+    asyncErr
+  )
+</script>
+
+            <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
+            <div class="container container-unloaded">
+                <main class="main post-page">
+    <article class="article-entry">
+        <p>CubeSandbox（下称 Cube）用 microVM
+做沙箱。快照是暂停、回滚、克隆的基础能力；增量快照只保存上次快照后被写过的页，所以需要先回答：<strong>哪些页被写过？由谁观察？观察成本多高？</strong></p>
+<p>Cube 在 ARM 上先后有三代标脏方式：</p>
+<ol type="1">
+<li><strong>host S1</strong>：从 VMM 进程页表的 CoW / soft-dirty
+副作用反推脏页；</li>
+<li><strong>KVM S2</strong>：用 KVM stage-2 的 dirty log 记录 vCPU
+写，VMM 设备模拟的写单独补标；</li>
+<li><strong>S2 + HDBSS</strong>：在支持 HDBSS 的 Armv9.5
+机器上，把重复的 stage-2 写保护 fault 交给硬件。</li>
+</ol>
+<p>读完后应能回答四个问题：</p>
+<ol type="1">
+<li>vCPU 写一页内存、VMM 替 guest 收一个网络包，分别经过哪级页表？KVM 的
+dirty log 看得见哪一个？</li>
+<li><code>clear_refs(4)</code> 为什么会让 commit
+之后的只读访问慢两个数量级？纯 <code>pagemap_anon</code>
+路径有没有同样的问题？</li>
+<li>ARM64 没有 soft-dirty，逐轮增量的 commit 怎么做？</li>
+<li>HDBSS 省掉了什么开销？为什么开启它之前必须先改一行内核代码？</li>
+</ol>
+<p>本文涉及的代码：</p>
+<ul>
+<li>S2 manual dirty-log 系列：CubeSandbox 上游 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/pull/2567">PR
+#2567</a>，背景与基准见 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/issues/2560">issue
+#2560</a>。Cube 上游 <code>master</code> 目前尚未包含这些提交。</li>
+<li>HDBSS 适配：同一仓库的 <a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/tree/arm64-hdbss-s2-dirty-log"><code>arm64-hdbss-s2-dirty-log</code>
+分支</a>，在 S2 系列之上增加了三个提交。</li>
+<li>内核侧 HDBSS：openEuler kernel 的 <a target="_blank" rel="noopener" href="https://gitee.com/openeuler/kernel/pulls/15754">PR 15754</a>；上游
+FEAT_HDBSS 系列的讨论见 <a target="_blank" rel="noopener" href="https://lwn.net/Articles/1097350/">LWN</a>。</li>
+</ul>
+<p>先把三种容易混淆的快照语义列出来，后文会反复用到：</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr>
+<th>快照类型</th>
+<th>保存哪些页</th>
+<th>基础镜像</th>
+<th>常见调用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>incremental</code></td>
+<td>自上次 restore 以来的累计并集</td>
+<td>上次 restore 的镜像</td>
+<td>Pause</td>
+</tr>
+<tr>
+<td><code>soft-dirty</code></td>
+<td>自上次 <code>soft-dirty</code> 快照以来的增量</td>
+<td>上一次 commit 的镜像</td>
+<td>Commit</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>全部 guest RAM</td>
+<td>无</td>
+<td>首次快照 / 回退</td>
+</tr>
+</tbody>
+</table>
+<p><code>incremental</code> 在 S2 路径里写
+<code>union</code>，<strong>不清 KVM
+脏位</strong>；<code>soft-dirty</code> 写 <code>fresh</code>，写完后
+<code>KVM_CLEAR_DIRTY_LOG</code>。</p>
+<hr>
+<h2 id="s1-s2-说的是哪一层页表">1. S1 / S2 说的是哪一层页表</h2>
+<p>“S1 / S2 标脏”是 Cube
+沿用下来的叫法，指的是<strong>观察点落在哪一层页表</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr>
+<th>叫法</th>
+<th>观察点</th>
+<th>页表关系</th>
+<th>能看见什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>host S1</td>
+<td>VMM 进程页表</td>
+<td>HVA → HPA</td>
+<td>guest 写通过 CoW 副作用间接可见；VMM 写直接可见</td>
+</tr>
+<tr>
+<td>guest S2</td>
+<td>KVM stage-2 页表</td>
+<td>IPA → HPA</td>
+<td>vCPU 写；VMM 写看不见</td>
+</tr>
+</tbody>
+</table>
+<p>guest 自己的 stage-1（guest VA →
+IPA）<strong>不是</strong>这里的观察点。所以更准确的说法是 <strong>host
+S1 / guest S2</strong>，而不是“guest 的 stage-1 / stage-2”。</p>
+<hr>
+<h2 id="vmm-中的三种写场景">2. VMM 中的三种写场景</h2>
+<p>同一批物理页会同时出现在两个地址空间里：</p>
+<ul>
+<li>KVM 通过 memslot 把它映射进 guest 的 IPA 空间；</li>
+<li>VMM 通过 <code>mmap</code> 把它映射进自己的进程地址空间（冷启动是
+<code>MAP_PRIVATE | MAP_ANONYMOUS</code>，快照恢复是以快照文件为底的
+<code>MAP_PRIVATE</code>）。</li>
+</ul>
+<p><strong>图 1：同一批物理页的三种写路径</strong></p>
+<pre class="mermaid">flowchart LR
+  GVA["guest VA"] -->|"guest stage-1"| IPA["IPA"]
+  IPA -->|"KVM stage-2"| HPA["HPA<br>同一批物理页"]
+  HVA["HVA"] -->|"host stage-1<br>VMM 进程页表"| HPA
+  DEV["直通设备 DMA"] -->|"SMMU"| HPA</pre>
+<p>于是写 guest RAM 有三条路径：</p>
+<ol type="1">
+<li><strong>vCPU 写</strong>：guest VA → guest stage-1 → IPA → KVM
+stage-2 → HPA；</li>
+<li><strong>VMM 写</strong>：HVA → host stage-1 → HPA；</li>
+<li><strong>直通设备写</strong>：设备 DMA → SMMU → HPA。</li>
+</ol>
+<p>一个 VMM 中三种写场景都可能出现，所以理论上的完整脏集是：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">dirty = guest 内访存脏页 + VMM 进程脏页 + 直通设备脏页（SMMU）</span><br></pre></td></tr></table></figure>
+<p>当前 Cube 的增量标脏只覆盖前两条。带 VFIO / vDPA / vhost-user 等外部
+DMA 设备时，S2 会被门禁关闭；但回退 S1 也看不见
+DMA。<strong>带直通设备的沙箱当前不能靠 S1/S2
+位图得到正确的增量快照</strong>，只能用全量保存。</p>
+<hr>
+<h2 id="cube-中的-virtio">3. Cube 中的 virtio</h2>
+<p>Cube 目前没有设备直通的增量标脏，只支持 virtio
+类型设备的增量标脏。virtio 是半虚拟化 I/O 框架：<strong>guest
+内是前端驱动，VMM 内是设备模拟后端</strong>，双方通过位于 guest RAM 的
+virtqueue 协作。它没有真实 DMA 控制器和 SMMU。</p>
+<p>以 virtio-net RX（收包）为例：</p>
+<ol type="1">
+<li>guest 前端分配收包 buffer，把其 IPA 填进描述符；</li>
+<li>更新 avail 环并 kick doorbell；</li>
+<li>VMM 后端取出描述符，按 IPA 换出 HVA；</li>
+<li>把包写进 HVA 指向的 guest RAM，并标脏；</li>
+<li>回填 used 环并注入中断；</li>
+<li>guest 前端读 used 环，取走收到的包。</li>
+</ol>
+<p>整个流程如图 2 所示。</p>
+<p><strong>图 2：virtio-net RX 的协作流程</strong></p>
+<pre class="mermaid">flowchart TB
+  subgraph G["guest 内 · 前端 Frontend（virtio-net 驱动）"]
+    direction LR
+    FE["virtio-net 前端驱动<br>① 分配收包 buffer<br>填描述符（IPA）<br>② 更新 avail 环<br>敲 doorbell<br>⑥ 读 used 环<br>取走收到的包"]
+    VQ[("virtqueue<br>guest RAM<br>描述符表<br>avail / used 环")]
+  end
+
+  subgraph V["VMM 内 · 后端 Backend（设备模拟，host 用户态进程）"]
+    direction LR
+    TAP["tap<br>宿主侧网络包"]
+    BE["virtio-net 后端<br>③ 取描述符<br>IPA → HVA<br>④ 写 HVA → 标脏<br>⑤ 回填 used 环<br>注入中断"]
+  end
+
+  FE -->|"填 IPA / avail<br>敲 doorbell"| VQ
+  VQ -->|"后端读描述符"| BE
+  TAP -->|"网络包输入"| BE
+  BE -->|"回填 used / 中断"| VQ
+  VQ -->|"前端读 used"| FE
+
+  classDef g fill:#eef6ff,stroke:#60a5fa,color:#1e3a5f
+  classDef v fill:#f0fdf4,stroke:#4ade80,color:#14532d
+  classDef q fill:#fff4e5,stroke:#d97706,color:#7c3f00
+  class FE g
+  class TAP,BE v
+  class VQ q</pre>
+<p>图中前端是 guest 内的 virtio-net 驱动，后端是 VMM
+内的设备模拟，virtqueue 位于 guest RAM。第 ④ 步是 VMM 写 guest RAM
+的关键：<code>RxVirtio::process_desc_chain()</code> 用
+<code>readv</code> 把包读进 HVA 指向的 guest buffer。这一步是 VMM
+进程写自己的虚拟内存，写完需要标脏；具体用什么方式标脏，第 5
+节展开。</p>
+<p>TX（发包）方向相反：guest 前端已经把数据写进 TX buffer，并把 buffer
+的 IPA 填进描述符、更新 avail 环；VMM 后端从 avail 环取出描述符，按 IPA
+换出 HVA，再把包数据从这块 HVA 读出发往
+tap（<code>TxVirtio::process_desc_chain()</code> 把指向 HVA 的 iovec
+交给 <code>writev(tap)</code>）。这条路上 VMM 只读 guest RAM，不向 TX
+数据 buffer 写入新数据，所以 TX 数据 buffer 不产生“VMM 写 guest
+RAM”的脏页。VMM 仍然会回填 used 环，这属于 VMM 对 guest RAM
+的普通写。</p>
+<p>不同数据来源对应到写路径：</p>
+<table>
+<thead>
+<tr>
+<th>环境 / 设备</th>
+<th>谁写 guest RAM</th>
+<th>属于哪种场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>guest 内 vCPU 写内存</td>
+<td>vCPU</td>
+<td>guest 访存</td>
+</tr>
+<tr>
+<td>virtio-net RX</td>
+<td>VMM 后端</td>
+<td>VMM 访存</td>
+</tr>
+<tr>
+<td>virtio-vsock RX</td>
+<td>VMM 后端</td>
+<td>VMM 访存</td>
+</tr>
+<tr>
+<td>virtio-blk 读盘</td>
+<td>VMM 后端</td>
+<td>VMM 访存</td>
+</tr>
+<tr>
+<td>virtio-net TX 的数据 buffer</td>
+<td>guest 前端</td>
+<td>guest 访存</td>
+</tr>
+<tr>
+<td>直通设备 DMA</td>
+<td>设备 / SMMU</td>
+<td>直通设备访存</td>
+</tr>
+</tbody>
+</table>
+<p>所以，无设备直通的 VMM，标脏只要完整覆盖 <strong>guest 访存 + VMM
+进程访存</strong> 两者即可。能覆盖这两者的方式有两种：</p>
+<ul>
+<li><strong>完全的 VMM host S1 进程标脏</strong>：guest 的写通过 CoW 由
+host S1 标脏，VMM 的写由 host S1 直接标脏；</li>
+<li><strong>KVM S2 标脏 + VMM 侧补标</strong>：guest 的写由 KVM 的
+stage-2 标脏，VMM 的写单独补标。</li>
+</ul>
+<p>需要注意，第二种方式里的“VMM 侧补标”不是再扫一遍 host S1 页表，而是
+VMM 自己维护一张位图，在写 guest RAM 的地方显式置位，第 5.3 节展开。</p>
+<hr>
+<h2 id="完全的-vmm-host-s1-进程标脏">4. 完全的 VMM host S1 进程标脏</h2>
+<h3 id="host-s1-不是host-页表里的硬件-dirty-位">4.1 host S1 不是“host
+页表里的硬件 dirty 位”</h3>
+<p>严格说，Cube 的 S1 标脏不是让 KVM 在 host 页表里打一个硬件 dirty
+位，而是读取 host 页表的两种副作用：</p>
+<ul>
+<li><code>/proc/self/pagemap</code> 的 <code>PM_FILE</code> 位：VMM
+resume 时把 guest RAM 配置成文件页，被写后触发 CoW 变成匿名页；</li>
+<li><code>/proc/self/pagemap</code> 的 bit55：soft-dirty
+位，表示这一轮是否被写过。</li>
+</ul>
+<p>前者对应 <code>pagemap_anon</code>，后者对应
+<code>soft-dirty</code>。</p>
+<h3 id="匿名页标脏cow-留下的痕迹">4.2 匿名页标脏：CoW 留下的痕迹</h3>
+<p>快照恢复时，guest RAM 是“以快照文件为底的 <code>MAP_PRIVATE</code>
+文件映射”，初始 PTE 指向只读的快照文件页。guest 第一次写某一页时：</p>
+<p><strong>图 3：S1 的 CoW 桥梁</strong></p>
+<pre class="mermaid">flowchart TB
+  GW["guest 写 IPA"] -->|"stage-2 fault"| KVM["KVM 缺页处理"]
+  VMM["VMM 写 HVA"] --> PTE
+  KVM -->|"按 HVA 以写意图取页"| PTE["VMM 进程页表<br>MAP_PRIVATE 文件页"]
+  PTE -->|"CoW"| ANON["新的匿名页<br>PM_FILE=0"]
+  ANON -->|"建立 stage-2 可写映射"| GW
+  ANON -.->|"副作用"| PAGEMAP["/proc/self/pagemap<br>匿名页标记 / soft-dirty"]</pre>
+<ol type="1">
+<li>guest 写触发 stage-2 fault，进入 KVM；</li>
+<li>KVM 要建立 stage-2 映射，得沿 VMM 进程页表把 HVA 解析成
+HPA，并以写意图取页；</li>
+<li>VMM 侧还是只读文件页，写意图触发 CoW：分配匿名页、复制文件内容、VMM
+PTE 改为指向匿名页；</li>
+<li>KVM 拿到新的 HPA，建立可写的 stage-2 映射，guest 重试写。</li>
+</ol>
+<p>第 3 步的副作用是永久的：VMM 进程的 PTE 从文件页变成了匿名页。之后
+guest 再写同一页，stage-2 映射已经可写，不再走
+CoW；但“匿名页”的标记还在。所以扫描 <code>/proc/self/pagemap</code>
+时，可以用下面的条件判断“自 restore 以来被写过”：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">swapped || (present &amp;&amp; !PM_FILE)</span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>present &amp;&amp; !PM_FILE</code>：内存中的匿名页；</li>
+<li><code>swapped</code>：被换出的匿名页；</li>
+<li><code>present &amp;&amp; PM_FILE</code>：仍指向快照文件的页，跳过；</li>
+<li>无 PTE：跳过。</li>
+</ul>
+<p>这个集合是累计语义，服务
+<code>incremental</code>（Pause）。它成立的前提是<strong>以快照文件为底恢复</strong>；冷启动的
+<code>MAP_ANONYMOUS</code>
+从一开始就是匿名页，不能拿“匿名”当增量判据。</p>
+<h3 id="soft-dirty-标脏给累计集划时间窗口">4.3 soft-dirty
+标脏：给累计集划时间窗口</h3>
+<p><code>pagemap_anon</code> 只能回答“自 restore 以来是否变过”。如果 VM
+持续运行、反复 Commit，就需要“自上次 Commit 以来是否写过”。</p>
+<p>在支持 <code>CONFIG_MEM_SOFT_DIRTY</code> 的内核上，Cube 向
+<code>/proc/self/clear_refs</code> 写 <code>4</code>（机制见内核文档 <a target="_blank" rel="noopener" href="https://docs.kernel.org/admin-guide/mm/soft-dirty.html">soft-dirty.rst</a>）：</p>
+<ol type="1">
+<li>清掉 VMM 进程所有 PTE 的 soft-dirty 位；</li>
+<li>把这些 PTE 重新设为只读（soft-dirty 靠写 fault 捕获写）；</li>
+<li>发一次覆盖整个进程地址空间的 MMU notifier 通知，并 flush TLB。</li>
+</ol>
+<p>之后被写过的页会重新置上 bit55。Cube 取
+<code>anon ∩ bit55</code>，得到这一轮的增量；写完快照后再写一次
+<code>clear_refs(4)</code>，开启下一轮。</p>
+<p><strong>ARM64 上没有
+soft-dirty</strong>：<code>CONFIG_MEM_SOFT_DIRTY</code> 依赖
+<code>HAVE_ARCH_SOFT_DIRTY</code>，ARM64 没有选择它。所以在 ARM64
+上，<code>soft-dirty</code> 请求会退化成 <code>pagemap_anon</code>：每轮
+commit 都把“自 restore
+以来已变成匿名页”的全部内容再写一遍到快照文件，而不是只写本轮新写过的页。也就是说，在没有
+S2 之前，ARM 上每次 commit
+都要<strong>把所有匿名页的内容存到快照文件中，没法只存增量修改的页</strong>。</p>
+<p>注意，这不是“每轮把内存重新映射回文件页”。文件页 → 匿名页的 CoW
+是单向的：页一旦被写就成了匿名页，commit
+只是把这些页的内容写到快照文件，并不会改 VMM
+进程的页表，匿名页也不会变回文件页。只有重新 restore（新的
+<code>MAP_PRIVATE</code>
+文件映射）才会让所有页重新回到文件页状态。正因为匿名页标记没有“每轮清零”的手段，它只能表达“自
+restore 以来”的累计语义；x86 的 soft-dirty 位则可以用
+<code>clear_refs(4)</code>
+每轮清零，所以能表达逐轮增量。退化后的快照仍然是正确的（累计集是本轮增量的超集），代价是写放大随
+VM 运行时间增长。</p>
+<p>所以在 ARM64 上，S1 只能做
+<code>incremental</code>（Pause）这种累计语义的快照；要拿到逐轮增量，只能靠第
+5 节的 KVM S2：KVM 位图用 <code>KVM_CLEAR_DIRTY_LOG</code> 清、VMM
+位图用 <code>get_and_reset()</code> 清，两张位图都能每轮清零，不依赖
+soft-dirty。</p>
+<h3 id="两种-s1-方式的对比">4.4 两种 S1 方式的对比</h3>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr>
+<th>方式</th>
+<th>读什么</th>
+<th>语义</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pagemap_anon</code></td>
+<td><code>PM_FILE</code> 位；swapped 也计入</td>
+<td>自 restore 以来累计</td>
+<td><code>incremental</code>（Pause）</td>
+</tr>
+<tr>
+<td><code>soft-dirty</code></td>
+<td><code>clear_refs(4)</code> 后读 bit55，并与匿名页取交集</td>
+<td>逐轮增量</td>
+<td><code>soft-dirty</code>（Commit，x86）</td>
+</tr>
+</tbody>
+</table>
+<p>S1 的代价主要来自两点：</p>
+<ul>
+<li><strong>扫描成本与总内存成正比</strong>：<code>pagemap</code> 扫描和
+<code>clear_refs</code> 的页表遍历都是 O(total RAM)。</li>
+<li><strong><code>clear_refs(4)</code>
+之后的重新缺页</strong>：它会把进程里每个 present 的 host PTE 用
+<code>pte_wrprotect()</code> 重新写保护，并向 KVM 发出覆盖整个地址空间的
+MMU notifier 通知。KVM 收到通知后不是只刷 TLB，而是把这段地址对应的
+stage-2 页表项清掉（unmap）。所以提交快照之后，guest
+哪怕只是只读一个页，也要重新走一次 stage-2 fault，由 KVM 按 host
+页表重建映射。</li>
+</ul>
+<p>第二点只发生在 soft-dirty 路径上。ARM64 不支持 soft-dirty，只走纯
+<code>pagemap_anon</code>，它只读
+pagemap、不改任何页表，所以不拆映射、没有 commit
+后的重新缺页；代价只剩下每次都写所有匿名页，随着 commit
+次数增加，每轮写入量越来越大。</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/pull/2567">PR
+#2567</a> 的提交说明给出了一组端到端数据，对照着看 S1 的问题和 S2
+的收益：</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>旧方案</th>
+<th>S2 manual dirty-log</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Commit 后 256 MiB 冷读</td>
+<td>S1 <code>soft-dirty</code>：141.01 ms / 88.4k 次
+<code>pf_fixed</code></td>
+<td>0.95 ms / 15.9k 次</td>
+<td><code>clear_refs(4)</code> 经 MMU notifier 让 KVM 清掉全部 stage-2
+页表项，commit 后只读访问也要重新缺页，约 150 倍</td>
+</tr>
+<tr>
+<td>2 GiB 一次 Commit 的元数据开销</td>
+<td>S1 <code>soft-dirty</code>：约 20.83 ms</td>
+<td>提交说明未给同规模数字；仓库文档参考值：位图拷贝约 0.07 ms（2
+GiB），清位开销与脏页数相关（32 MiB 脏页约 0.5 ms）</td>
+<td>S1 要扫全量 pagemap，并遍历页表清 soft-dirty 位</td>
+</tr>
+<tr>
+<td>768 MiB 一次 Pause 的元数据开销</td>
+<td>S1 <code>pagemap_anon</code>：约 12.52 ms</td>
+<td>manual 模式 <code>KVM_GET_DIRTY_LOG</code> 只拷位图：约 0.075
+ms（768 MiB，与第 4 行是同一测量）</td>
+<td>S1 的 pagemap 扫描与总内存成正比</td>
+</tr>
+<tr>
+<td>768 MiB 脏页的 Pause 重新写保护</td>
+<td>legacy <code>KVM_GET_DIRTY_LOG</code>：7.79 ms</td>
+<td>manual 模式跳过重新写保护：0.075 ms</td>
+<td>Pause 拍完即销毁 VM，清位、重新写保护、flush TLB 都是白做</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>数字取自 PR #2567 的提交说明（对应 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/issues/2560">issue
+#2560</a> 的测量），不是同一台机器的横向压测，用于说明量级。第 2 行 S2
+列的 0.07 ms 和 0.5 ms 取自仓库文档
+<code>hypervisor/docs/snapshot_restore.md</code>，提交说明没有 2 GiB
+Commit 规模下的 S2 数字；第 3、4 行 S2 列的 0.075 ms 是同一个测量，即
+768 MiB 脏页、Pause 场景下 manual 模式 <code>KVM_GET_DIRTY_LOG</code>
+只拷位图的耗时。</p>
+</blockquote>
+<hr>
+<h2 id="kvm-s2-标脏-vmm-侧补标">5. KVM S2 标脏 + VMM 侧补标</h2>
+<h3 id="软件-dirty-log-的基本路径">5.1 软件 dirty log 的基本路径</h3>
+<p>S2 的软件 dirty log 把写检测放到 stage-2：</p>
+<ol type="1">
+<li>VMM 通过 memslot 的 <code>KVM_MEM_LOG_DIRTY_PAGES</code> 开启 dirty
+logging；</li>
+<li>KVM 把 stage-2 SPTE 写保护；</li>
+<li>guest 写触发 stage-2 Permission Fault；</li>
+<li>KVM 在 fault 处理中把 memslot dirty bitmap 对应位置 1，并恢复 SPTE
+写权限；</li>
+<li>VMM 用 <code>KVM_GET_DIRTY_LOG</code> 把位图拷回用户态。</li>
+</ol>
+<p>一轮 commit 中三方的动作顺序如图 4 所示。</p>
+<p><strong>图 4：软件 S2 dirty log 的一轮时序</strong></p>
+<pre class="mermaid">sequenceDiagram
+    participant VMM
+    participant KVM
+    participant G as guest vCPU
+
+    VMM->>KVM: 注册 memslot，带 KVM_MEM_LOG_DIRTY_PAGES
+    KVM->>KVM: stage-2 叶子表项写保护
+    G->>KVM: 写某页，触发 stage-2 Permission Fault
+    KVM->>KVM: dirty bitmap 对应位置 1，恢复该页写权限
+    KVM-->>G: 返回 guest，重试写成功
+    Note over G,KVM: 同一页本轮再写不再 fault
+    VMM->>KVM: KVM_GET_DIRTY_LOG（manual 模式只拷位图）
+    KVM-->>VMM: dirty bitmap
+    VMM->>KVM: KVM_CLEAR_DIRTY_LOG(bitmap)，仅 commit 需要
+    KVM->>KVM: 清位，按 bitmap 重新写保护，进入下一轮</pre>
+<p>KVM dirty bitmap 只看得见 vCPU 写；VMM 设备模拟写 guest RAM 不经过
+stage-2，需要单独的位图。</p>
+<h3 id="manual-dirty-logget-和-clear-分离">5.2 manual dirty-log：GET 和
+CLEAR 分离</h3>
+<p><code>KVM_CAP_MANUAL_DIRTY_LOG_PROTECT2</code> 是能力名（见内核文档
+<a target="_blank" rel="noopener" href="https://docs.kernel.org/virt/kvm/api.html">KVM API</a>）；Cube
+通过 <code>KVM_ENABLE_CAP</code> 传入
+<code>KVM_DIRTY_LOG_MANUAL_PROTECT_ENABLE</code>。它把
+<code>KVM_GET_DIRTY_LOG</code> 从“读并清位”拆成“读”与
+<code>KVM_CLEAR_DIRTY_LOG</code> 的“清位 + 重新写保护”。</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr>
+<th>模式</th>
+<th><code>KVM_GET_DIRTY_LOG</code></th>
+<th><code>KVM_CLEAR_DIRTY_LOG</code></th>
+<th>当前用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>legacy dirty bitmap</td>
+<td>拷贝位图、清位、重新写保护、flush TLB</td>
+<td>不需要</td>
+<td>热迁移等</td>
+</tr>
+<tr>
+<td>manual dirty log（PROTECT2）</td>
+<td>只拷贝位图</td>
+<td>显式清位、重新写保护、使 stage-2 TLB 失效</td>
+<td>Cube 快照</td>
+</tr>
+<tr>
+<td>dirty ring</td>
+<td>通过环形队列上报</td>
+<td>不适用</td>
+<td>当前 Cube 未用</td>
+</tr>
+</tbody>
+</table>
+<p>legacy 的优点是接口简单，缺点是每次 GET
+都会顺带清位和重新写保护；manual 把这件事拆出来，适合 Pause
+跳过重新武装；dirty ring 用环形队列上报，但当前 Cube 没有使用。</p>
+<p>这就是“有些时候没必要多余地刷 TLB、清位图”的原因：Pause 的
+<code>incremental</code> 拍完就销毁 VM，只需要 GET，不需要
+CLEAR；<code>soft-dirty</code> 的 Commit 才需要 GET 后写文件，再 CLEAR
+开启下一轮。顺序必须是<strong>先写快照文件，后
+CLEAR</strong>；否则写失败后这些页不会在下一轮被报告。</p>
+<h3 id="vmm-侧的-atomicbitmap">5.3 VMM 侧的
+<code>AtomicBitmap</code></h3>
+<p>KVM 看不见 VMM 进程本身的写操作，所以 Cube 用
+<code>AtomicBitmap</code> 记录设备模拟写。当前实现覆盖三条路径：</p>
+<table>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr>
+<th>路径</th>
+<th>代码位置</th>
+<th>补标时机</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>virtio-net RX</td>
+<td><code>hypervisor/net_util/src/queue_pair.rs</code> 的
+<code>mark_ranges_dirty()</code></td>
+<td><code>readv</code> 成功后，按实际写入字节数标</td>
+</tr>
+<tr>
+<td>virtio-vsock RX</td>
+<td><code>hypervisor/virtio-devices/src/vsock/packet.rs</code> 的
+<code>mark_dirty()</code></td>
+<td><code>recv_pkt</code> 成功后，标 header 和实际 payload</td>
+</tr>
+<tr>
+<td>virtio-blk 读盘</td>
+<td><code>hypervisor/block_util/src/lib.rs</code></td>
+<td>异步 <code>read_vectored</code> 之前标 data 描述符</td>
+</tr>
+</tbody>
+</table>
+<p>这里有一个细节：不是所有 VMM 写都需要手工补标。used
+环、status、队列索引等走 <code>GuestMemory</code>
+的常规写接口（<code>write_obj</code>、<code>write_slice</code>
+等）时，<a target="_blank" rel="noopener" href="https://github.com/rust-vmm/vm-memory">vm-memory</a>
+会自动调用
+<code>AtomicBitmap::mark_dirty</code>；只有绕过常规接口、直接拿裸指针写入的路径才需要显式补标。</p>
+<p>打快照收割脏页时，Cube 对每个内存区间做：</p>
+<ol type="1">
+<li>调 <code>get_dirty_log()</code> 得到 KVM 位图；</li>
+<li>调 <code>region.bitmap().get_and_reset()</code> 取出并清空 VMM
+位图；</li>
+<li>两张位图按位或，得到 <code>fresh</code>；</li>
+<li>把 <code>fresh</code> 并入 <code>accumulated</code>。</li>
+</ol>
+<p><strong>图 5：S2 的两张位图</strong></p>
+<pre class="mermaid">flowchart LR
+  subgraph VCPU["vCPU 写"]
+    W["guest 写"] -->|"stage-2 写保护 fault"| K["KVM 置 dirty bitmap<br>恢复写权限"]
+  end
+  subgraph VMM["VMM 设备模拟写"]
+    R["virtio RX / vsock RX / blk 读"] -->|"写入 guest RAM"| A["AtomicBitmap 补标"]
+  end
+  K --> GET["KVM_GET_DIRTY_LOG"]
+  GET --> FRESH["fresh = KVM bitmap ∪ VMM bitmap"]
+  A --> FRESH
+  FRESH --> SNAP["incremental: union，不清位"]
+  FRESH --> SD["soft-dirty: 写 fresh 后<br>KVM_CLEAR_DIRTY_LOG"]</pre>
+<p><code>fresh</code> 是“本轮新脏页”；<code>accumulated</code> 是“自
+restore 以来的累计并集”。<code>incremental</code> 写 <code>union</code>
+且不清位；<code>soft-dirty</code> 写 <code>fresh</code> 并在写文件成功后
+<code>KVM_CLEAR_DIRTY_LOG</code>。如果写文件失败，已经从
+<code>AtomicBitmap</code> 取出的位会暂存在 <code>pending_vmm</code>，KVM
+位图也还在，下一轮再合并。</p>
+<h3 id="cube-的激活门禁">5.4 Cube 的激活门禁</h3>
+<p><code>MemoryManager::try_enable_manual_dirty_log_with()</code>
+只有在以下条件全部满足时才启用 S2：</p>
+<ul>
+<li>没有同时开 legacy <code>dirty_log=on</code>；</li>
+<li><code>log_dirty</code> 为 true（非 TDX）；</li>
+<li>没有 hugepages（包括 per-zone）；</li>
+<li>没有 <code>shared</code> 内存；</li>
+<li>没有 virtio-mem zone；</li>
+<li>进程 THP 已关，或 host 全局 THP 为 <code>[never]</code>；</li>
+<li>没有外部 DMA 设备；</li>
+<li>内核支持 <code>KVM_CAP_MANUAL_DIRTY_LOG_PROTECT2</code>。</li>
+</ul>
+<p>THP 关的是 <strong>VMM 进程</strong>，不是 host 全局：Cube 在
+<code>thp=off</code> 且没有 hugepages 时调用
+<code>prctl(PR_SET_THP_DISABLE, 1)</code>，只影响当前 VMM 进程及其 fork
+的子进程；host 的
+<code>/sys/kernel/mm/transparent_hugepage/enabled</code>
+只做只读判断，从不修改。guest 内核内部的 THP
+与这里无关。之所以要关，是因为 dirty-log 以 host 页为粒度，开启后
+stage-2 的大页映射本身就要拆成小页才能逐页写保护，提前关掉 THP
+可以避免这种来回拆分。</p>
+<h3 id="热迁移与外部-dma-的边界">5.5 热迁移与外部 DMA 的边界</h3>
+<p>快照和热迁移都用 KVM dirty-log，但语义冲突：迁移每轮要 GET → CLEAR
+才能收敛；快照的 <code>incremental</code> 需要只
+GET、不清来保留累计位图。Cube 的处理是：</p>
+<ul>
+<li>迁移开始时，快照把 dirty-log
+所有权交给迁移；清掉快照侧状态、取走并清掉已记录的脏位；</li>
+<li>迁移结束（无论成功还是失败）后关闭日志，后续快照回退 S1。</li>
+</ul>
+<p>外部 DMA 设备（VFIO、vDPA、vhost-user、shared memory 等）的写既不在
+KVM stage-2 位图里，也不在 VMM 的 <code>AtomicBitmap</code> 里。Cube
+会在初始化或热插时关闭 manual dirty-log；但回退 S1 也看不见
+DMA。因此带外部 DMA 的沙箱目前不能用增量快照。</p>
+<h3 id="正确性自证">5.6 正确性自证</h3>
+<p>打开 <code>CUBE_VERIFY_DIRTY_LOG=1</code> 时，Cube 会在
+<code>Incremental</code> 路径上检查：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pagemap_anon ⊆ (KVM bitmap ∪ AtomicBitmap)</span><br></pre></td></tr></table></figure>
+<p>为什么是这个方向？在 <code>MAP_PRIVATE</code> 恢复的 VM
+里，任何一次写都会把 host PTE 变成匿名页，所以 <code>pagemap_anon</code>
+是所有被写页的一个下界；S2 脏集必须覆盖这个下界。反过来不一定相等，因为
+<code>AtomicBitmap</code> 可能多标（例如 block 读先标后读）。</p>
+<p>集成测试
+<code>test_snapshot_restore_incremental_net_and_vsock_rx</code>
+覆盖块设备读、virtio-fs、net RX、vsock RX 的混合负载。这个校验只能证明
+vCPU + VMM 模拟写没有漏，不能证明 DMA 写被覆盖。</p>
+<hr>
+<h2 id="cube-s2-标脏-hdbss">6. Cube S2 标脏 + HDBSS</h2>
+<h3 id="软件-s2-还剩下什么开销">6.1 软件 S2 还剩下什么开销</h3>
+<p>软件 S2 每次 Commit 后都要 <code>KVM_CLEAR_DIRTY_LOG</code>，把脏页的
+stage-2 写权限收回。下一轮这些页第一次被写时，又要触发 stage-2
+Permission Fault，KVM 进 fault 处理、置 dirty
+bitmap、恢复写权限。即使每页每轮只 fault 一次，对长期运行的 VM
+也是持续的 VM-Exit 成本。</p>
+<p>HDBSS（Hardware Dirty State Tracking Structure）是 Armv9.5 的
+FEAT_HDBSS。它让硬件在页表项从“可写但干净”变成“可写且脏”时，自动把这次变化记录到内存中的
+HDBSS buffer，而不是每次都 trap 到 KVM。</p>
+<h3 id="三态表dbm-是写权限s2ap1-是-dirty">6.2 三态表：DBM
+是写权限，S2AP[1] 是 dirty</h3>
+<p>在启用 HDBSS 的 stage-2 编码下：</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr>
+<th>状态</th>
+<th>DBM</th>
+<th>S2AP[1]</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RO（read-only）</td>
+<td>0</td>
+<td>0</td>
+<td>只读；写触发 Permission Fault</td>
+</tr>
+<tr>
+<td>WC（writable-clean）</td>
+<td>1</td>
+<td>0</td>
+<td>可写但未脏；硬件允许写，并把状态提升为 WD，同时写 HDBSS buffer</td>
+</tr>
+<tr>
+<td>WD（writable-dirty）</td>
+<td>1</td>
+<td>1</td>
+<td>可写且已脏；后续写不再 fault</td>
+</tr>
+</tbody>
+</table>
+<p>S2AP[0] 仍负责读权限。<strong>DBM 在这里充当写位，S2AP[1] 充当 dirty
+位</strong>；这与没有 HDBSS 的旧编码中“S2AP[1]
+直接表示写权限”不同。这套三态编码也是上游 HDBSS
+系列采用的描述符方案，参见 <a target="_blank" rel="noopener" href="https://lwn.net/Articles/1097350/">LWN 对该系列的报道</a>。</p>
+<h3 id="hdbss-buffer-与-flush">6.3 HDBSS buffer 与 flush</h3>
+<p>Cube 为每个 vCPU 申请 order-4（64 KiB）的 HDBSS buffer，由内核在启用
+capability 时分配。每个 entry 是 8 字节：</p>
+<ul>
+<li>bit0：valid；</li>
+<li>bits[55:12]：触发这次脏状态变化的 IPA。</li>
+</ul>
+<p>64 KiB / 8 B = 8192 项。buffer 满时，硬件停止提升并产生
+<code>ESR_EL2.ISS2.HDBSSF</code> 的 Permission Fault；KVM 的 exit 路径先
+flush，再返回 guest 重试，不会丢记录。</p>
+<p>内核在 <code>handle_exit()</code> 入口调用
+<code>kvm_flush_hdbss_buffer()</code>，读取 <code>HDBSSPROD_EL2</code>
+的生产者索引，逐项校验 valid 位，把 IPA 对应的 GFN 置入 memslot dirty
+bitmap，然后把生产者索引清零。<code>KVM_GET_DIRTY_LOG</code>
+前，<code>kvm_arch_sync_dirty_log()</code> 会 kick 所有
+vCPU，强制它们退出 guest 并 flush 各自 buffer。</p>
+<p>这里有两个容易忽略的点：</p>
+<ol type="1">
+<li><strong>flush 不是等 buffer 满才做</strong>，而是每次 VM-Exit
+都做；buffer 满只是额外触发一次强制 exit。</li>
+<li><strong>HDBSS 不改变 GET/CLEAR 的语义</strong>。VMM 仍然用同一套
+<code>KVM_GET_DIRTY_LOG</code> / <code>KVM_CLEAR_DIRTY_LOG</code>
+收割；HDBSS 只是把“哪些页脏了”的记录方式换成了硬件 buffer。</li>
+</ol>
+<p>Cube 的启用方式是：先 <code>KVM_CHECK_EXTENSION(502)</code>，再发
+<code>KVM_ENABLE_CAP(502, args[0] = 4)</code>。<code>502</code> 是
+openEuler 内核为 HDBSS 提供的
+<code>KVM_CAP_ARM_HW_DIRTY_STATE_TRACK</code>，<code>4</code> 是 buffer
+的 page order（64 KiB）。因为内核是在这个 capability
+的处理函数里遍历“当前已经存在”的 vCPU 分配 buffer，所以 Cube 只在 vCPU
+创建完成之后、开始运行之前调用 <code>try_enable_hdbss()</code>：冷启动在
+<code>create_boot_vcpus()</code> 后，恢复在
+<code>cpu_manager.restore()</code> 后。</p>
+<p>内核侧的限制包括：必须支持 HDBSS 硬件、必须 VHE、不能同时启用 dirty
+ring、buffer size 在范围内。当前 Cube 使用 dirty bitmap，不涉及 dirty
+ring。</p>
+<p>Cube 只在 <code>should_enable_hdbss()</code>
+为真（<code>dirty_log</code> 或 <code>manual_dirty_log</code>
+已激活）时尝试 HDBSS；不支持或启用失败时只记警告，继续用软件 S2。</p>
+<h3 id="有-hdbss-和没有-hdbss-的流程对比">6.4 有 HDBSS 和没有 HDBSS
+的流程对比</h3>
+<p><strong>图 6：软件 S2 与 S2 + HDBSS</strong></p>
+<pre class="mermaid">flowchart TB
+  subgraph SW["软件 S2"]
+    A1["KVM_CLEAR_DIRTY_LOG<br>收回脏页写权限"] --> A2["下一次 guest 写<br>stage-2 permission fault"]
+    A2 --> A3["KVM 置 dirty bitmap<br>恢复写权限"] --> A4["重新打快照后下一轮重复"]
+  end
+  subgraph HW["S2 + HDBSS"]
+    B1["KVM_CLEAR_DIRTY_LOG<br>清 S2AP[1]，保留 DBM"] --> B2["下一次 guest 写<br>PTE: WC → WD"]
+    B2 --> B3["硬件把 IPA 写入<br>per-vCPU HDBSS buffer"] --> B4["VM-Exit 时 flush 到<br>memslot dirty bitmap"]
+  end</pre>
+<p>没有 HDBSS 时，<code>KVM_CLEAR_DIRTY_LOG</code> 收回写权限后，下一轮
+guest 写仍要触发 stage-2 Permission Fault，由 KVM 置 dirty bitmap
+并恢复写权限。</p>
+<p>有 HDBSS 时，<code>KVM_CLEAR_DIRTY_LOG</code> 清掉 S2AP[1] 但保留
+DBM，页面回到 WC；下一次写由硬件自动提升到 WD，并把 IPA 记录到 HDBSS
+buffer；VM-Exit 时 KVM 把 buffer flush 到 memslot dirty bitmap。</p>
+<h3 id="强制前提stage-2-dbm-修复">6.5 强制前提：stage-2 DBM 修复</h3>
+<p>这是 HDBSS + dirty logging 的正确性前提，不是优化。</p>
+<p><a target="_blank" rel="noopener" href="https://gitee.com/openeuler/kernel/pulls/15754">openEuler
+kernel PR 15754</a> 引入的 HDBSS 实现里，<code>user_mem_abort()</code>
+只要有 <code>logging_active</code> 就置 DBM：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (kvm-&gt;enable_hdbss &amp;&amp; logging_active)</span><br><span class="line">        prot |= KVM_PGTABLE_PROT_DBM;</span><br></pre></td></tr></table></figure>
+<p>但在 <code>logging_active &amp;&amp; !write_fault</code>
+时，内核已经决定不映射写权限（<code>writable = false</code>），且
+<code>__gfn_to_pfn_memslot()</code> 是以 <code>write_fault=false</code>
+调用的，没有 <code>FOLL_WRITE</code>。对于文件底
+<code>MAP_PRIVATE</code> 的 guest RAM（快照恢复的典型形态），此时 pin
+住的是共享的 page cache 页，而不是 CoW 出来的私有页。</p>
+<p>在 HDBSS 语义下 DBM 是写权限，于是硬件允许 guest
+直接写这个共享页，绕过 host 的 CoW
+break。结果不是“多标了一页”，而是<strong>快照源文件被写脏，之后从同一快照恢复的
+VM 都会看到被污染的内容</strong>。</p>
+<p>修复只有一行条件：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (kvm-&gt;enable_hdbss &amp;&amp; logging_active &amp;&amp; writable)</span><br><span class="line">        prot |= KVM_PGTABLE_PROT_DBM;</span><br></pre></td></tr></table></figure>
+<p>对应的内核提交是
+<code>KVM: arm64: Set stage-2 DBM only for writable mappings under HDBSS</code>（<code>Fixes: bd6106e348d7</code>）。截至本文写作时，openEuler
+OLK-6.6 携带的 HDBSS 实现仍是未加 <code>writable</code> 约束的版本；Cube
+的 VMM 只探测
+capability，不校验内核是否包含这行修复，必须由内核版本配套保证。</p>
+<h3 id="pause-commit-等快照场景下的行为">6.6 Pause / Commit
+等快照场景下的行为</h3>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>常见 snapshot type</th>
+<th>是否清 KVM 位</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pause</td>
+<td><code>incremental</code></td>
+<td>否</td>
+<td>写 <code>union</code>；拍完销毁 VM，省掉重新写保护与 TLB flush</td>
+</tr>
+<tr>
+<td>Commit</td>
+<td><code>soft-dirty</code></td>
+<td>是</td>
+<td>写 <code>fresh</code>；写文件成功后 CLEAR，开启下一轮</td>
+</tr>
+<tr>
+<td>Commit 降级</td>
+<td><code>incremental</code></td>
+<td>否</td>
+<td>基础快照丢失等情况下使用；下一轮可能多报脏页，但不会漏页</td>
+</tr>
+<tr>
+<td>全量</td>
+<td><code>full</code></td>
+<td>不依赖 dirty 位图</td>
+<td>写出全部 guest RAM</td>
+</tr>
+</tbody>
+</table>
+<p>代码按 <code>SnapshotType</code> 分派，不是按 Pause / Commit
+分派。Commit 降级到 <code>incremental</code> 时跳过 CLEAR，会让下一轮
+<code>soft-dirty</code> 多报一些页，但不会漏页。</p>
+<h3 id="hdbss-解决了什么没解决什么">6.7 HDBSS
+解决了什么，没解决什么</h3>
+<p><strong>解决</strong>：在 DBM 已建立、页面处于 WC 的情况下，guest
+写不再逐次触发 stage-2 Permission Fault；硬件自动提升为 WD 并写
+buffer。re-arm 时 <code>KVM_CLEAR_DIRTY_LOG</code> 只清 S2AP[1]、保留
+DBM，下一轮写仍由硬件处理。</p>
+<p><strong>没有解决</strong>：</p>
+<ul>
+<li>首次建立映射/DBM 的写 fault 仍存在；</li>
+<li>HDBSS buffer 满时的 HDBSSF exit 仍存在；</li>
+<li>VMM 设备模拟写仍要 <code>AtomicBitmap</code> 补标；</li>
+<li>直通 DMA 仍不在 KVM/VMM 位图中；</li>
+<li><code>KVM_GET_DIRTY_LOG</code>
+仍要拷贝位图，<code>KVM_CLEAR_DIRTY_LOG</code> 仍要清位并做 TLB
+失效；</li>
+<li>目前没有 HDBSS 的端到端性能数据，不能据此给出加速比。</li>
+</ul>
+<h3 id="怎么确认实际跑的是哪条路径">6.8 怎么确认实际跑的是哪条路径</h3>
+<p>默认日志级别是 Warn，<code>info!</code> 需要
+<code>-v</code>。关键日志：</p>
+<table>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr>
+<th>日志</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Enabled KVM manual dirty-log tracking</code></td>
+<td>S2 manual dirty-log 已启用</td>
+</tr>
+<tr>
+<td><code>HDBSS: hardware dirty-state tracking enabled</code></td>
+<td>内核侧 HDBSS 已启用</td>
+</tr>
+<tr>
+<td><code>HDBSS: not supported by host KVM, using software dirty tracking</code></td>
+<td>HDBSS 不可用，继续软件 S2</td>
+</tr>
+<tr>
+<td><code>Manual dirty-log snapshot saved: ...</code></td>
+<td>走 S2 路径</td>
+</tr>
+<tr>
+<td><code>PagemapAnon snapshot saved: ...</code></td>
+<td>走 S1 <code>pagemap_anon</code></td>
+</tr>
+<tr>
+<td><code>Soft-dirty snapshot saved: ...</code></td>
+<td>走 x86 S1 soft-dirty</td>
+</tr>
+</tbody>
+</table>
+<p>快照时用 <code>strace -f -e trace=ioctl</code> 可以看到：出现
+<code>KVM_GET_DIRTY_LOG</code> 但没有
+<code>KVM_CLEAR_DIRTY_LOG</code>，通常是 <code>incremental</code> /
+Pause；两者都出现，通常是 <code>soft-dirty</code> / Commit。环境变量
+<code>CUBE_VERIFY_DIRTY_LOG=1</code> 可打开 5.6 节的子集校验。</p>
+<hr>
+<h2 id="结语回答开篇四问">7. 结语：回答开篇四问</h2>
+<p>Cube 的三代标脏方式，本质上是在回答两个问题：</p>
+<ol type="1">
+<li><strong>写路径覆盖</strong>：vCPU 写走 guest stage-1 + KVM
+stage-2；VMM 设备模拟写走 host stage-1；直通 DMA 走 SMMU。当前 Cube
+覆盖前两条，不覆盖第三条。</li>
+<li><strong>观察成本</strong>：host S1 从 CoW/soft-dirty
+副作用反推，成本随内存总量增长；KVM S2 用位图把 vCPU
+写的观察成本降到“位图 + 脏页”；HDBSS 再把 re-arm 后重复的写保护 fault
+交给硬件。</li>
+</ol>
+<p>对应到开篇的四个问题：</p>
+<ol type="1">
+<li>vCPU 写经过 guest stage-1 和 KVM stage-2，KVM dirty log 看得见；VMM
+替 guest 收包只经过 host stage-1，KVM 看不见，必须由 virtio
+路径显式补标到 VMM 自己的位图。完整脏集是两张位图的并集。</li>
+<li><code>clear_refs(4)</code> 为了让 soft-dirty 位能重新置位，会把全部
+host PTE 写保护，并向 KVM 发整进程的 MMU notifier；KVM 的处理是把
+stage-2 页表项清掉，于是 commit 后连只读访问也要重新缺页。纯
+<code>pagemap_anon</code> 只读
+pagemap、不改页表，没有这个问题，它的代价是 O(总内存)
+扫描和累计写放大。</li>
+<li>ARM64 没有 soft-dirty，S1 只能做累计语义的
+<code>incremental</code>；逐轮增量的 commit 靠 KVM
+S2，两张位图都能每轮清零。</li>
+<li>HDBSS 省掉的是 re-arm 之后“每个脏页每轮一次”的 stage-2 写保护
+fault，由硬件把 WC→WD 的记录写进 buffer。开启之前必须把 DBM
+的置位条件收紧到“映射可写”，否则文件底 <code>MAP_PRIVATE</code>
+的快照源会被 guest 写穿。</li>
+</ol>
+<p>如果只记一句话：<strong>标脏不是打开一个 KVM 开关，而是把每一条写
+guest RAM 的路径，映射到能看见它的观察点上。</strong></p>
+<hr>
+<h2 id="代码索引">代码索引</h2>
+<p>路径相对 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox">CubeSandbox
+仓库</a>；S2 部分见 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/pull/2567">PR
+#2567</a>，HDBSS 部分见 <a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/tree/arm64-hdbss-s2-dirty-log"><code>arm64-hdbss-s2-dirty-log</code>
+分支</a>。</p>
+<table>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S2 激活与门禁</td>
+<td><code>hypervisor/vmm/src/memory_manager.rs::try_enable_manual_dirty_log_with()</code></td>
+</tr>
+<tr>
+<td>S2 收割、fresh/union、清位</td>
+<td><code>hypervisor/vmm/src/memory_manager.rs::send_manual_dirty_log_memory()</code></td>
+</tr>
+<tr>
+<td>VMM 位图状态与失败重试</td>
+<td><code>ManualDirtyLogState</code>、<code>harvest_region_dirty_bitmap()</code>、<code>pending_vmm</code></td>
+</tr>
+<tr>
+<td>S1 <code>pagemap_anon</code></td>
+<td><code>hypervisor/vmm/src/pagemap_anon.rs</code></td>
+</tr>
+<tr>
+<td>S1 soft-dirty / <code>clear_refs(4)</code></td>
+<td><code>hypervisor/vmm/src/soft_dirty.rs</code></td>
+</tr>
+<tr>
+<td>manual-protect ioctl</td>
+<td><code>hypervisor/hypervisor/src/kvm/mod.rs::enable_manual_dirty_log_protect2()</code>、<code>clear_dirty_log()</code></td>
+</tr>
+<tr>
+<td>HDBSS 探测与启用</td>
+<td><code>hypervisor/hypervisor/src/kvm/mod.rs::enable_hdbss_once()</code>；<code>hypervisor/vmm/src/vm.rs::try_enable_hdbss()</code></td>
+</tr>
+<tr>
+<td>HDBSS 内核 flush / HDBSSF</td>
+<td>openEuler kernel
+<code>arch/arm64/kvm/handle_exit.c::kvm_flush_hdbss_buffer()</code>；<code>arch/arm64/kvm/mmu.c</code></td>
+</tr>
+<tr>
+<td>HDBSS ioctl / buffer 分配</td>
+<td>openEuler kernel
+<code>arch/arm64/kvm/arm.c::kvm_cap_arm_enable_hdbss()</code></td>
+</tr>
+</tbody>
+</table>
+<p>Cube 侧关键提交（均在上述分支上）：</p>
+<table>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr>
+<th>提交</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/02ff7692fc8a7a1a96d7f420f601ae911a13cdcd"><code>02ff7692</code></a></td>
+<td>引入 KVM manual dirty-log 用于增量快照</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/f39b7dd7954a69124e0ccf3d119c5cf80208fdbf"><code>f39b7dd7</code></a></td>
+<td>virtio-net / vsock RX 补标，外部 DMA 门禁</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/b10c93394facfa0ef0041720d8045f2cac08aa09"><code>b10c9339</code></a></td>
+<td>隔离热迁移与快照的 dirty-log 所有权</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/9278e33370b1ffb5bb09949cdfcdefc9e581ee2d"><code>9278e333</code></a></td>
+<td><code>pagemap_anon ⊆ manual dirty-log union</code> 交叉校验</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/592788832fc77063ff927638fc243954c4fc3214"><code>59278883</code></a></td>
+<td>错误路径保留 VMM 脏位、CLEAR 位图校验、per-zone hugepage 门禁</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/2c2703100e08928e1f235ff3e0bd873d25a35e83"><code>2c270310</code></a></td>
+<td>ARM64 HDBSS 启用</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/37f308852ac15b1afdb757c85978b36b02df316b"><code>37f30885</code></a></td>
+<td>记录 manual dirty-log 快照的写入字节数</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/2353adc788448864befc75287c678db0274dd74d"><code>2353adc7</code></a></td>
+<td>S1 / S2 / HDBSS 模式与验证文档</td>
+</tr>
+</tbody>
+</table>
+
+    </article>
+    <!-- license -->
+    
+        <div class="license-wrapper">
+            <p>Author：<a href="https://AkiraZheng.github.io">AkiraZheng</a>
+            <p>Link：<a href="https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/">https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/</a>
+            <p>Publish date：<a href="https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/">December 26th 2026, 6:05:00 pm</a>
+            <p>Update date：<a href="https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/">December 26th 2026, 6:00:00 pm</a>
+            <p>License：本文采用<a rel="license noopener" target="_blank" href="http://creativecommons.org/licenses/by-nc/4.0/">知识共享署名-非商业性使用 4.0 国际许可协议</a>进行许可</p>
+        </div>
+    
+    <!-- paginator -->
+    <ul class="post-paginator">
+        <li class="next">
+            
+        </li>
+        <li class="previous">
+            
+                <div class="prevSlogan">Previous Post</div>
+                <a href="/2026/11/05/%E9%A1%B5%E6%A1%86%E5%9B%9E%E6%94%B6%EF%BC%9A%E4%BB%8Ealloc_pages%E5%88%B0%E6%8D%A2%E5%9B%9E%E5%86%85%E5%AD%98/" title="页框回收：从 alloc_pages 到换回内存">
+                    <div class="prevTitle">页框回收：从 alloc_pages 到换回内存</div>
+                </a>
+            
+        </li>
+    </ul>
+    <!-- comment -->
+    
+        <div class="post-comment">
+            <!-- 来必力 City 版安装代码 -->
+
+    <div id="lv-container" data-id="city" data-uid= MTAyMC81NjEyMS8zMjU4NA==>
+        <script type="text/javascript">
+            (function (d, s) {
+                var j, e = d.getElementsByTagName(s)[0];
+                if (typeof LivereTower === 'function') { return; }
+                j = d.createElement(s);
+                j.src = 'https://cdn-city.livere.com/js/embed.dist.js';
+                j.async = true;
+
+                e.parentNode.insertBefore(j, e);
+            })(document, 'script');
+        </script>
+        <noscript>为正常使用来必力评论功能请激活 JavaScript</noscript>
+    </div>
+
+
+            
+
+            
+
+            
+
+            <!-- utteranc评论 -->
+
+
+            <!-- partial('_partial/comment/changyan') -->
+            <!--PC版-->
+
+
+            
+            
+
+            
+
+        </div>
+    
+    <!-- timeliness note -->
+    <!-- idea from: https://hexo.fluid-dev.com/posts/hexo-injector/#%E6%96%87%E7%AB%A0%E6%97%B6%E6%95%88%E6%80%A7%E6%8F%90%E7%A4%BA -->
+    
+    <!-- Mathjax -->
+    
+</main>
+
+                <!-- profile -->
+                
+            </div>
+            <footer class="footer footer-unloaded">
+    <!-- social  -->
+    
+        <div class="social">
+            
+    
+        
+            
+                <a href="mailto:tianzheng_edu@163.com" class="iconfont-archer email" title=email ></a>
+            
+        
+    
+        
+            
+                <a href="https://github.com/akirazheng" class="iconfont-archer github" target="_blank" title=github></a>
+            
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+
+
+        </div>
+    
+    <!-- powered by Hexo  -->
+    <div class="copyright">
+        <span id="hexo-power">Powered by <a href="https://hexo.io/" target="_blank">Hexo</a></span><span class="iconfont-archer power">&#xe635;</span><span id="theme-info">theme <a href="https://github.com/fi3ework/hexo-theme-archer" target="_blank">Archer</a></span>
+    </div>
+    <!-- website approve for Chinese user -->
+    
+    <!-- 不蒜子  -->
+    
+        <div class="busuanzi-container">
+            
+             
+                <span id="busuanzi_container_site_pv">PV: <span id="busuanzi_value_site_pv"></span> :)</span>
+            
+        </div>
+    	
+</footer>
+
+        </div>
+        <!-- toc -->
+        
+            <div class="toc-wrapper toc-wrapper-loding" style=
+
+
+
+
+
+
+
+    top:50vh;
+
+>
+                <div class="toc-catalog">
+                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
+                </div>
+                <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#s1-s2-%E8%AF%B4%E7%9A%84%E6%98%AF%E5%93%AA%E4%B8%80%E5%B1%82%E9%A1%B5%E8%A1%A8"><span class="toc-text">1. S1 &#x2F; S2 说的是哪一层页表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#vmm-%E4%B8%AD%E7%9A%84%E4%B8%89%E7%A7%8D%E5%86%99%E5%9C%BA%E6%99%AF"><span class="toc-text">2. VMM 中的三种写场景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#cube-%E4%B8%AD%E7%9A%84-virtio"><span class="toc-text">3. Cube 中的 virtio</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%8C%E5%85%A8%E7%9A%84-vmm-host-s1-%E8%BF%9B%E7%A8%8B%E6%A0%87%E8%84%8F"><span class="toc-text">4. 完全的 VMM host S1 进程标脏</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#host-s1-%E4%B8%8D%E6%98%AFhost-%E9%A1%B5%E8%A1%A8%E9%87%8C%E7%9A%84%E7%A1%AC%E4%BB%B6-dirty-%E4%BD%8D"><span class="toc-text">4.1 host S1 不是“host
+页表里的硬件 dirty 位”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8C%BF%E5%90%8D%E9%A1%B5%E6%A0%87%E8%84%8Fcow-%E7%95%99%E4%B8%8B%E7%9A%84%E7%97%95%E8%BF%B9"><span class="toc-text">4.2 匿名页标脏：CoW 留下的痕迹</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#soft-dirty-%E6%A0%87%E8%84%8F%E7%BB%99%E7%B4%AF%E8%AE%A1%E9%9B%86%E5%88%92%E6%97%B6%E9%97%B4%E7%AA%97%E5%8F%A3"><span class="toc-text">4.3 soft-dirty
+标脏：给累计集划时间窗口</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%A4%E7%A7%8D-s1-%E6%96%B9%E5%BC%8F%E7%9A%84%E5%AF%B9%E6%AF%94"><span class="toc-text">4.4 两种 S1 方式的对比</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm-s2-%E6%A0%87%E8%84%8F-vmm-%E4%BE%A7%E8%A1%A5%E6%A0%87"><span class="toc-text">5. KVM S2 标脏 + VMM 侧补标</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BD%AF%E4%BB%B6-dirty-log-%E7%9A%84%E5%9F%BA%E6%9C%AC%E8%B7%AF%E5%BE%84"><span class="toc-text">5.1 软件 dirty log 的基本路径</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#manual-dirty-logget-%E5%92%8C-clear-%E5%88%86%E7%A6%BB"><span class="toc-text">5.2 manual dirty-log：GET 和
+CLEAR 分离</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#vmm-%E4%BE%A7%E7%9A%84-atomicbitmap"><span class="toc-text">5.3 VMM 侧的
+AtomicBitmap</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#cube-%E7%9A%84%E6%BF%80%E6%B4%BB%E9%97%A8%E7%A6%81"><span class="toc-text">5.4 Cube 的激活门禁</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%83%AD%E8%BF%81%E7%A7%BB%E4%B8%8E%E5%A4%96%E9%83%A8-dma-%E7%9A%84%E8%BE%B9%E7%95%8C"><span class="toc-text">5.5 热迁移与外部 DMA 的边界</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A3%E7%A1%AE%E6%80%A7%E8%87%AA%E8%AF%81"><span class="toc-text">5.6 正确性自证</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#cube-s2-%E6%A0%87%E8%84%8F-hdbss"><span class="toc-text">6. Cube S2 标脏 + HDBSS</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BD%AF%E4%BB%B6-s2-%E8%BF%98%E5%89%A9%E4%B8%8B%E4%BB%80%E4%B9%88%E5%BC%80%E9%94%80"><span class="toc-text">6.1 软件 S2 还剩下什么开销</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E6%80%81%E8%A1%A8dbm-%E6%98%AF%E5%86%99%E6%9D%83%E9%99%90s2ap1-%E6%98%AF-dirty"><span class="toc-text">6.2 三态表：DBM
+是写权限，S2AP[1] 是 dirty</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#hdbss-buffer-%E4%B8%8E-flush"><span class="toc-text">6.3 HDBSS buffer 与 flush</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%89-hdbss-%E5%92%8C%E6%B2%A1%E6%9C%89-hdbss-%E7%9A%84%E6%B5%81%E7%A8%8B%E5%AF%B9%E6%AF%94"><span class="toc-text">6.4 有 HDBSS 和没有 HDBSS
+的流程对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%BA%E5%88%B6%E5%89%8D%E6%8F%90stage-2-dbm-%E4%BF%AE%E5%A4%8D"><span class="toc-text">6.5 强制前提：stage-2 DBM 修复</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#pause-commit-%E7%AD%89%E5%BF%AB%E7%85%A7%E5%9C%BA%E6%99%AF%E4%B8%8B%E7%9A%84%E8%A1%8C%E4%B8%BA"><span class="toc-text">6.6 Pause &#x2F; Commit
+等快照场景下的行为</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#hdbss-%E8%A7%A3%E5%86%B3%E4%BA%86%E4%BB%80%E4%B9%88%E6%B2%A1%E8%A7%A3%E5%86%B3%E4%BB%80%E4%B9%88"><span class="toc-text">6.7 HDBSS
+解决了什么，没解决什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%8E%E4%B9%88%E7%A1%AE%E8%AE%A4%E5%AE%9E%E9%99%85%E8%B7%91%E7%9A%84%E6%98%AF%E5%93%AA%E6%9D%A1%E8%B7%AF%E5%BE%84"><span class="toc-text">6.8 怎么确认实际跑的是哪条路径</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AF%AD%E5%9B%9E%E7%AD%94%E5%BC%80%E7%AF%87%E5%9B%9B%E9%97%AE"><span class="toc-text">7. 结语：回答开篇四问</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E7%B4%A2%E5%BC%95"><span class="toc-text">代码索引</span></a></li></ol>
+            </div>
+        
+        <!-- sidebar -->
+        <div class="sidebar sidebar-hide">
+    <ul class="sidebar-tabs sidebar-tabs-active-0">
+        <li class="sidebar-tab-archives"><span class="iconfont-archer">&#xe67d;</span><span class="tab-name">Archive</span></li>
+        <li class="sidebar-tab-tags"><span class="iconfont-archer">&#xe61b;</span><span class="tab-name">Tag</span></li>
+        <li class="sidebar-tab-categories"><span class="iconfont-archer">&#xe666;</span><span class="tab-name">Cate</span></li>
+    </ul>
+    <div class="sidebar-content sidebar-content-show-archive">
+        <div class="sidebar-panel-archives">
+    <!-- 在 ejs 中将 archive 按照时间排序 -->
+    
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    
+    
+    
+    
+    <div class="total-and-search">
+        <div class="total-archive">
+        Total : 95
+        </div>
+        <!-- search  -->
+        
+            <div class="site-search site-search-loading popup-trigger">
+                <span class="iconfont-archer search-icon">&#xe627;</span>
+            </div>
+        
+    </div>
+    
+    <div class="post-archive">
+    
+        
+            
+            
+            <div class="archive-year"> 2026 </div>
+            <ul class="year-list">
+            
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">12/26</span>
+            <a class="archive-post-title" href="/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/">虚拟化：Cube ARM 增量快照标脏的几种方式</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">11/05</span>
+            <a class="archive-post-title" href="/2026/11/05/%E9%A1%B5%E6%A1%86%E5%9B%9E%E6%94%B6%EF%BC%9A%E4%BB%8Ealloc_pages%E5%88%B0%E6%8D%A2%E5%9B%9E%E5%86%85%E5%AD%98/">页框回收：从 alloc_pages 到换回内存</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/16</span>
+            <a class="archive-post-title" href="/2026/09/16/%E8%99%9A%E6%8B%9F%E5%8C%96-%E7%83%AD%E8%BF%81%E7%A7%BB%E8%84%8F%E9%A1%B5%E8%B7%9F%E8%B8%AA-dirty-bitmap%E6%A8%A1%E5%BC%8F%E8%AF%A6%E8%A7%A3/">虚拟化:热迁移脏页跟踪：dirty bitmap模式详解</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/06</span>
+            <a class="archive-post-title" href="/2026/09/06/%E8%99%9A%E6%8B%9F%E5%8C%96-%E5%86%99%E6%9D%83%E9%99%90%E7%9A%84%E4%B8%8B%E4%BC%A0%E9%93%BE%E8%B7%AF%E8%AF%A6%E8%A7%A3/">虚拟化:写权限的下传链路详解</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/05</span>
+            <a class="archive-post-title" href="/2026/09/05/%E8%99%9A%E6%8B%9F%E5%8C%96-%E8%AF%BB%E5%86%99%E6%9D%83%E9%99%90%E7%9B%B8%E5%85%B3%E6%BA%90%E7%A0%81%E8%AF%A6%E8%A7%A3/">虚拟化:读写权限相关源码详解</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/01</span>
+            <a class="archive-post-title" href="/2026/09/01/ARM64-BBML%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90-BBML0-BBML3/">ARM64 BBML 源码分析:BBML0~BBML3</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">08/06</span>
+            <a class="archive-post-title" href="/2026/08/06/%E8%99%9A%E6%9C%BA%E4%B8%8BVFIO%E8%AE%BE%E5%A4%87BAR%E7%A9%BA%E9%97%B4%E5%88%86%E9%85%8D%E4%B8%8EBAR%E9%87%8D%E5%8F%A0%E6%8A%A5%E9%94%99%E5%88%86%E6%9E%90(%E4%BA%8C)/">虚机下VFIO设备BAR空间分配与BAR重叠报错分析(二)</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">07/29</span>
+            <a class="archive-post-title" href="/2026/07/29/%E8%99%9A%E6%9C%BA%E4%B8%8BVFIO%E8%AE%BE%E5%A4%87BAR%E7%A9%BA%E9%97%B4%E5%88%86%E9%85%8D%E4%B8%8EBAR%E9%87%8D%E5%8F%A0%E6%8A%A5%E9%94%99%E5%88%86%E6%9E%90(%E4%B8%80)/">VFIO 设备直通基础：地址空间、页表与 QEMU/KVM 数据结构详解(一)</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">07/02</span>
+            <a class="archive-post-title" href="/2026/07/02/HACDBS-v2-%E7%A1%AC%E4%BB%B6%E8%84%8F%E4%BD%8D%E6%B8%85%E7%90%86%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-%E2%80%94-%E5%9F%BA%E4%BA%8E-Leo-Bras-patch-v2/">HACDBS v2 硬件脏位清理深度解析 — 基于 Leo Bras patch v2</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">06/11</span>
+            <a class="archive-post-title" href="/2026/06/11/QEMU-Hotplug-ARMv8-%E5%AE%8C%E6%95%B4%E5%88%86%E6%9E%90/">QEMU Hotplug ARMv8 - 完整分析</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/21</span>
+            <a class="archive-post-title" href="/2026/03/21/Linux-early-param%E5%8F%82%E6%95%B0/">Linux内核学习：early_param机制</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/21</span>
+            <a class="archive-post-title" href="/2026/03/21/ARM64%E7%BB%93%E6%9E%84%E4%B8%8E%E7%BC%96%E7%A8%8B-%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86/">ARM64结构与编程:内存管理</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/06</span>
+            <a class="archive-post-title" href="/2026/03/06/Mac%E4%B8%AD%E9%85%8D%E7%BD%AE%E4%BD%BF%E7%94%A8claude/">Mac中配置使用claude</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/12</span>
+            <a class="archive-post-title" href="/2026/02/12/linux%E6%96%87%E4%BB%B6%E7%B3%BB%E7%BB%9F/">linux文件系统</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/12</span>
+            <a class="archive-post-title" href="/2026/02/12/%E8%99%9A%E6%8B%9F%E5%8C%96-VFIO%E4%BC%A0%E7%BB%9F%E7%83%AD%E8%BF%81%E7%A7%BB/">虚拟化:VFIO传统热迁移</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/08</span>
+            <a class="archive-post-title" href="/2026/02/08/ARM64%E7%BB%93%E6%9E%84%E4%B8%8E%E7%BC%96%E7%A8%8B-%E4%B8%AD%E6%96%AD%E5%A4%84%E7%90%86/">ARM64结构与编程:中断处理</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">01/26</span>
+            <a class="archive-post-title" href="/2026/01/26/%E9%97%AE%E9%A2%98%E8%A7%A3%E5%86%B3/">问题解决</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">01/11</span>
+            <a class="archive-post-title" href="/2026/01/11/ARM64%E7%BB%93%E6%9E%84%E4%B8%8E%E7%BC%96%E7%A8%8B-%E5%BC%82%E5%B8%B8%E5%A4%84%E7%90%86/">ARM64结构与编程:异常处理</a>
+        </li>
+    
+        
+            
+            
+                
+                </ul>
+            
+            <div class="archive-year"> 2025 </div>
+            <ul class="year-list">
+            
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">12/24</span>
+            <a class="archive-post-title" href="/2025/12/24/linux%E5%86%85%E6%A0%B8%E9%A9%B1%E5%8A%A8debug%E6%96%B9%E6%B3%95/">linux内核驱动debug方法</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">11/22</span>
+            <a class="archive-post-title" href="/2025/11/22/cacheLine%E7%AB%9E%E4%BA%89%E5%AF%B9%E6%80%A7%E8%83%BD%E7%9A%84%E5%BD%B1%E5%93%8D/">cacheLine竞争对性能的影响</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">11/20</span>
+            <a class="archive-post-title" href="/2025/11/20/FIELD-PREP%E5%92%8CFIELD-GET%E6%9B%BF%E4%BB%A3%E6%89%8B%E5%8A%A8%E4%BD%8D%E7%A7%BB/">FIELD_PREP和FIELD_GET替代手动位移</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">11/04</span>
+            <a class="archive-post-title" href="/2025/11/04/ARM64%E5%86%85%E5%AD%98%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86/">ARM64内存基础知识</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">10/27</span>
+            <a class="archive-post-title" href="/2025/10/27/%E9%A9%B1%E5%8A%A8%E5%AD%A6%E4%B9%A02%EF%BC%9A%E5%AD%97%E7%AC%A6%E8%AE%BE%E5%A4%87%E9%A9%B1%E5%8A%A8-fd-ioctl/">驱动学习2：字符设备驱动(fd,ioctl)</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/29</span>
+            <a class="archive-post-title" href="/2025/09/29/Linux-%E5%86%85%E6%A0%B8%E9%80%9A%E7%9F%A5%E6%9C%BA%E5%88%B6/">Linux:内核通知机制</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/14</span>
+            <a class="archive-post-title" href="/2025/09/14/ARM64%E7%BB%93%E6%9E%84%E4%B8%8E%E7%BC%96%E7%A8%8B-%E5%8A%A0%E8%BD%BD%E5%92%8C%E5%AD%98%E5%82%A8%E6%8C%87%E4%BB%A4/">ARM64结构与编程:加载和存储指令</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/14</span>
+            <a class="archive-post-title" href="/2025/09/14/ARM64%E7%BB%93%E6%9E%84%E4%B8%8E%E7%BC%96%E7%A8%8B-QEMU-BenOS%E7%8E%AF%E5%A2%83%E6%90%AD%E5%BB%BA/">ARM64结构与编程:QEMU_BenOS环境搭建</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/14</span>
+            <a class="archive-post-title" href="/2025/09/14/%E8%99%9A%E6%8B%9F%E5%8C%96%EF%BC%9AIO%E8%99%9A%E6%8B%9F%E5%8C%96/">虚拟化：IO虚拟化</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/14</span>
+            <a class="archive-post-title" href="/2025/09/14/%E8%99%9A%E6%8B%9F%E5%8C%96%EF%BC%9A%E5%86%85%E5%AD%98%E8%99%9A%E6%8B%9F%E5%8C%96/">虚拟化：内存虚拟化</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/14</span>
+            <a class="archive-post-title" href="/2025/09/14/%E8%99%9A%E6%8B%9F%E5%8C%96%EF%BC%9ACPU%E8%99%9A%E6%8B%9F%E5%8C%96/">虚拟化：CPU虚拟化</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/03</span>
+            <a class="archive-post-title" href="/2025/09/03/git%E5%B8%B8%E7%94%A8%E6%8A%80%E5%B7%A7/">git常用技巧</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/03</span>
+            <a class="archive-post-title" href="/2025/09/03/linux%E5%B8%B8%E7%94%A8%E6%8A%80%E5%B7%A7/">linux常用技巧</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/02</span>
+            <a class="archive-post-title" href="/2025/09/02/TLB%E7%89%B9%E6%80%A7%E5%AD%A6%E4%B9%A0/">TLB特性学习</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">08/23</span>
+            <a class="archive-post-title" href="/2025/08/23/%E6%89%8B%E5%86%99%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F2%EF%BC%9A%E7%BC%96%E5%86%99MBR%E4%B8%BB%E5%BC%95%E5%AF%BC%E6%89%87%E5%8C%BA/">手写操作系统2：编写MBR主引导扇区</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">08/22</span>
+            <a class="archive-post-title" href="/2025/08/22/%E8%BF%9B%E5%88%B6%E8%BD%AC%E6%8D%A2CPP%E7%89%88/">进制转换CPP版</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">08/21</span>
+            <a class="archive-post-title" href="/2025/08/21/%E9%A9%B1%E5%8A%A8%E5%AD%A6%E4%B9%A01%EF%BC%9A%E9%A9%B1%E5%8A%A8demo%E7%BB%83%E4%B9%A0/">驱动学习1：驱动demo练习</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">08/17</span>
+            <a class="archive-post-title" href="/2025/08/17/openeluer%E5%AE%89%E8%A3%85%E4%B8%8E%E5%86%85%E6%A0%B8%E6%9B%BF%E6%8D%A2/">openeluer安装与内核替换</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">01/03</span>
+            <a class="archive-post-title" href="/2025/01/03/%E6%8E%A8%E5%B9%BF%E6%90%9C6%EF%BC%9A%E4%BC%A0%E7%BB%9F%E6%8E%A8%E8%8D%90%E6%A8%A1%E5%9E%8B%E4%B9%8B%E9%98%BF%E9%87%8CLS-PLM%E6%A8%A1%E5%9E%8B/">推广搜6：传统推荐模型之阿里LS-PLM模型</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">01/03</span>
+            <a class="archive-post-title" href="/2025/01/03/%E6%8E%A8%E5%B9%BF%E6%90%9C5%EF%BC%9A%E4%BC%A0%E7%BB%9F%E6%8E%A8%E8%8D%90%E6%A8%A1%E5%9E%8B%E4%B9%8BGBDT-LR%E6%A8%A1%E5%9E%8B/">推广搜5：传统推荐模型之GBDT+LR模型</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">01/02</span>
+            <a class="archive-post-title" href="/2025/01/02/%E6%8E%A8%E5%B9%BF%E6%90%9C4%EF%BC%9A%E4%BC%A0%E7%BB%9F%E6%8E%A8%E8%8D%90%E6%A8%A1%E5%9E%8B%E4%B9%8BFM%E6%A8%A1%E5%9E%8B/">推广搜4：传统推荐模型之FM模型</a>
+        </li>
+    
+        
+            
+            
+                
+                </ul>
+            
+            <div class="archive-year"> 2024 </div>
+            <ul class="year-list">
+            
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">12/25</span>
+            <a class="archive-post-title" href="/2024/12/25/%E6%8E%A8%E5%B9%BF%E6%90%9C3%EF%BC%9A%E4%BC%A0%E7%BB%9F%E6%8E%A8%E8%8D%90%E6%A8%A1%E5%9E%8B%E4%B9%8B%E9%80%BB%E8%BE%91%E5%9B%9E%E5%BD%92%E7%AE%97%E6%B3%95LR/">推广搜3：传统推荐模型之逻辑回归算法LR</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">12/24</span>
+            <a class="archive-post-title" href="/2024/12/24/%E6%8E%A8%E5%B9%BF%E6%90%9C2%EF%BC%9A%E4%BC%A0%E7%BB%9F%E6%8E%A8%E8%8D%90%E6%A8%A1%E5%9E%8B%E4%B9%8B%E5%8D%8F%E5%90%8C%E8%BF%87%E6%BB%A4%E7%AE%97%E6%B3%95/">推广搜2：传统推荐模型之协同过滤算法</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">12/20</span>
+            <a class="archive-post-title" href="/2024/12/20/%E6%8E%A8%E5%B9%BF%E6%90%9C1%EF%BC%9A%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E5%8F%8A%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E7%AF%87/">推广搜1：基础知识及学习路线篇</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">12/18</span>
+            <a class="archive-post-title" href="/2024/12/18/%E7%88%AC%E8%99%AB%E5%AE%9E%E7%8E%B0QQ%E7%BE%A4%E4%BD%9C%E4%B8%9A%E7%9A%84%E6%89%B9%E9%87%8F%E4%B8%8B%E8%BD%BD/">爬虫实现QQ群作业的批量下载</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">11/25</span>
+            <a class="archive-post-title" href="/2024/11/25/%E6%89%8B%E5%86%99%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F1%EF%BC%9A%E9%A1%B9%E7%9B%AE%E7%8E%AF%E5%A2%83%E9%83%A8%E7%BD%B2/">手写操作系统1：项目环境部署</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">10/23</span>
+            <a class="archive-post-title" href="/2024/10/23/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%B1%82/">计算机网络层</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">10/21</span>
+            <a class="archive-post-title" href="/2024/10/21/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E4%BC%A0%E8%BE%93%E5%B1%82/">计算机网络传输层</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/21</span>
+            <a class="archive-post-title" href="/2024/09/21/Redis%E6%95%B0%E6%8D%AE%E5%BA%93%E5%AD%A6%E4%B9%A0/">Redis数据库学习</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/16</span>
+            <a class="archive-post-title" href="/2024/09/16/%E8%B0%83%E5%BA%A6%E9%A1%B9%E7%9B%AE6%EF%BC%9Aworker%E5%BC%80%E5%8F%91/">调度项目6：worker开发</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">09/14</span>
+            <a class="archive-post-title" href="/2024/09/14/%E8%B0%83%E5%BA%A6%E9%A1%B9%E7%9B%AE5%EF%BC%9Aflowsvr%E5%BC%80%E5%8F%91/">调度项目5：flowsvr开发</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">08/18</span>
+            <a class="archive-post-title" href="/2024/08/18/%E8%B0%83%E5%BA%A6%E9%A1%B9%E7%9B%AE4%EF%BC%9AWorker%E7%9A%84%E8%AE%BE%E8%AE%A1/">调度项目4：Worker的设计</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">08/05</span>
+            <a class="archive-post-title" href="/2024/08/05/%E5%88%86%E5%B8%83%E5%BC%8FKafka%E5%AD%A6%E4%B9%A0/">分布式Kafka学习</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">07/15</span>
+            <a class="archive-post-title" href="/2024/07/15/%E8%B0%83%E5%BA%A6%E9%A1%B9%E7%9B%AE2%EF%BC%9A%E6%95%B4%E4%BD%93%E8%AE%BE%E8%AE%A1%E6%80%9D%E8%B7%AF/">调度项目2：整体设计思路</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">07/15</span>
+            <a class="archive-post-title" href="/2024/07/15/%E8%B0%83%E5%BA%A6%E9%A1%B9%E7%9B%AE3%EF%BC%9AFlowSvr%E7%9A%84%E8%AE%BE%E8%AE%A1/">调度项目3：FlowSvr的设计</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">06/14</span>
+            <a class="archive-post-title" href="/2024/06/14/%E8%B0%83%E5%BA%A6%E9%A1%B9%E7%9B%AE1%EF%BC%9A%E7%8E%AF%E5%A2%83%E9%83%A8%E7%BD%B2/">调度项目1：环境部署</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">05/18</span>
+            <a class="archive-post-title" href="/2024/05/18/%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E7%9B%B8%E5%85%B3%E7%9A%84Linux%E6%93%8D%E4%BD%9C/">操作系统相关的Linux操作</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">05/18</span>
+            <a class="archive-post-title" href="/2024/05/18/%E6%96%87%E4%BB%B6%E6%8F%8F%E8%BF%B0%E7%AC%A6/">文件描述符</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">05/17</span>
+            <a class="archive-post-title" href="/2024/05/17/%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86/">操作系统内存管理</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">05/15</span>
+            <a class="archive-post-title" href="/2024/05/15/%E5%A4%A7%E9%A1%B6%E5%A0%86-%E5%B0%8F%E9%A1%B6%E5%A0%86%EF%BC%88CPP%EF%BC%89/">大顶堆/小顶堆（CPP）</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">05/01</span>
+            <a class="archive-post-title" href="/2024/05/01/%E9%AB%98%E5%B9%B6%E5%8F%91%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/">高并发系统设计</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">04/29</span>
+            <a class="archive-post-title" href="/2024/04/29/KMP%E7%AE%97%E6%B3%95/">KMP算法</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">04/26</span>
+            <a class="archive-post-title" href="/2024/04/26/%E5%8A%A8%E6%80%81%E8%A7%84%E5%88%92-%E8%83%8C%E5%8C%85%E9%97%AE%E9%A2%98/">动态规划-背包问题</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">04/25</span>
+            <a class="archive-post-title" href="/2024/04/25/%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E7%BB%93%E6%9E%84%E5%8F%8A%E8%BF%9B%E7%A8%8B%E7%AE%A1%E7%90%86/">操作系统结构及进程管理</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">04/20</span>
+            <a class="archive-post-title" href="/2024/04/20/C-%E5%BA%95%E5%B1%82%E5%AD%A6%E4%B9%A0/">C++底层学习</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">04/12</span>
+            <a class="archive-post-title" href="/2024/04/12/Mysql%E6%95%B0%E6%8D%AE%E5%BA%93%E5%AD%A6%E4%B9%A0/">Mysql数据库学习</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">04/03</span>
+            <a class="archive-post-title" href="/2024/04/03/%E6%8E%92%E5%BA%8F%E5%AE%9E%E7%8E%B0/">排序实现</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/27</span>
+            <a class="archive-post-title" href="/2024/03/27/WebServer%E5%AD%A6%E4%B9%A09%EF%BC%9AWebBench%E5%8E%8B%E5%8A%9B%E6%B5%8B%E8%AF%95/">WebServer学习9：WebBench压力测试</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/27</span>
+            <a class="archive-post-title" href="/2024/03/27/WebServer%E5%AD%A6%E4%B9%A08%EF%BC%9A%E9%80%9A%E7%94%A8%E6%97%A5%E5%BF%97%E7%B3%BB%E7%BB%9F%E7%9A%84%E8%AE%BE%E8%AE%A1/">WebServer学习8：通用日志系统的设计</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/26</span>
+            <a class="archive-post-title" href="/2024/03/26/WebServer%E5%AD%A6%E4%B9%A07%EF%BC%9A%E5%AE%9A%E6%97%B6%E5%99%A8%E6%8E%A7%E5%88%B6%E5%AE%A2%E6%88%B7%E7%AB%AF%E5%AD%98%E6%B4%BB%E6%97%B6%E9%97%B4/">WebServer学习7：定时器控制客户端存活时间</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/11</span>
+            <a class="archive-post-title" href="/2024/03/11/WebServer%E5%AD%A6%E4%B9%A06%EF%BC%9AHTTP%E8%BF%9E%E6%8E%A5%E5%A4%84%E7%90%86%E5%8F%8A%E6%8A%A5%E6%96%87%E6%9C%BA%E5%88%B6/">WebServer学习6：HTTP连接处理及报文机制</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/09</span>
+            <a class="archive-post-title" href="/2024/03/09/HTTP%E5%8D%8F%E8%AE%AE%E7%9A%84%E8%BF%AD%E4%BB%A3/">HTTP协议的迭代（HTTP：应用层）</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/09</span>
+            <a class="archive-post-title" href="/2024/03/09/C-%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E5%AD%A6%E4%B9%A0/">C++基础知识学习</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/09</span>
+            <a class="archive-post-title" href="/2024/03/09/WebServer%E5%AD%A6%E4%B9%A05%EF%BC%9A%E7%BA%BF%E7%A8%8B%E6%B1%A0%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93%E8%BF%9E%E6%8E%A5%E6%B1%A0%E8%AE%BE%E8%AE%A1/">WebServer学习5：线程池与数据库连接池设计</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/05</span>
+            <a class="archive-post-title" href="/2024/03/05/WebServer%E5%AD%A6%E4%B9%A04%EF%BC%9A%E5%B9%B6%E5%8F%91%E4%BA%8B%E4%BB%B6%E9%A9%B1%E5%8A%A8%E6%A8%A1%E5%BC%8FReactor%E5%92%8CProactor/">WebServer学习4：并发事件驱动模式Reactor和Proactor</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/04</span>
+            <a class="archive-post-title" href="/2024/03/04/WebServer%E5%AD%A6%E4%B9%A03%EF%BC%9Asocket%E7%BC%96%E7%A8%8B%E4%B8%8Eepoll%E5%AE%9E%E7%8E%B0I-O%E5%A4%8D%E7%94%A8/">WebServer学习3：socket编程与epoll实现I/O复用</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/03</span>
+            <a class="archive-post-title" href="/2024/03/03/WebServer%E5%AD%A6%E4%B9%A02%EF%BC%9A%E4%BB%8EConfig%E6%96%87%E4%BB%B6%E4%BA%86%E8%A7%A3Makefile%E7%BC%96%E8%AF%91/">WebServer学习2：从Config文件了解Makefile编译</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/28</span>
+            <a class="archive-post-title" href="/2024/02/28/WebServer%E5%AD%A6%E4%B9%A01%EF%BC%9A%E9%83%A8%E7%BD%B2%E8%BF%90%E8%A1%8C/">WebServer学习1：部署运行</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/10</span>
+            <a class="archive-post-title" href="/2024/02/10/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F6%EF%BC%9A%E7%AD%96%E7%95%A5%E6%A8%A1%E5%BC%8F/">设计模式6：策略模式</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/10</span>
+            <a class="archive-post-title" href="/2024/02/10/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F5%EF%BC%9A%E6%A8%A1%E6%9D%BF%E6%96%B9%E6%B3%95/">设计模式5：模板方法</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/08</span>
+            <a class="archive-post-title" href="/2024/02/08/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F0%EF%BC%9A%E9%9D%A2%E5%AF%B9%E5%AF%B9%E8%B1%A1%E7%9A%848%E5%A4%A7%E8%AE%BE%E8%AE%A1%E5%8E%9F%E7%90%86/">设计模式0：面对对象的8大设计原理</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/07</span>
+            <a class="archive-post-title" href="/2024/02/07/%E7%BA%BF%E7%A8%8B%E6%B1%A0%EF%BC%88C++%EF%BC%89/">从0开始实现线程池(C++)</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/02</span>
+            <a class="archive-post-title" href="/2024/02/02/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F4%EF%BC%9A%E4%BB%A3%E7%90%86%E6%A8%A1%E5%BC%8F/">设计模式4：代理模式(C++)</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/02</span>
+            <a class="archive-post-title" href="/2024/02/02/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F3%EF%BC%9A%E6%8A%BD%E8%B1%A1%E5%B7%A5%E5%8E%82%E6%A8%A1%E5%BC%8F/">设计模式3：抽象工厂模式(C++)</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/02</span>
+            <a class="archive-post-title" href="/2024/02/02/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F2%EF%BC%9A%E5%B7%A5%E5%8E%82%E6%96%B9%E6%B3%95%E6%A8%A1%E5%BC%8F/">设计模式2：工厂方法模式(C++)</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">01/26</span>
+            <a class="archive-post-title" href="/2024/01/26/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F1%EF%BC%9A%E5%8D%95%E4%BE%8B%E6%A8%A1%E5%BC%8F/">设计模式1：单例模式(C++)</a>
+        </li>
+    
+        
+            
+            
+                
+                </ul>
+            
+            <div class="archive-year"> 2023 </div>
+            <ul class="year-list">
+            
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/18</span>
+            <a class="archive-post-title" href="/2023/03/18/QT%E7%BC%96%E7%A8%8B%E7%BB%8F%E9%AA%8C/">QT编程经验</a>
+        </li>
+    
+        
+            
+            
+                
+                </ul>
+            
+            <div class="archive-year"> 2022 </div>
+            <ul class="year-list">
+            
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">12/08</span>
+            <a class="archive-post-title" href="/2022/12/08/SolveProgramLearningProblem/">SolveProgramLearningProblem</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">12/04</span>
+            <a class="archive-post-title" href="/2022/12/04/Mine-%E9%87%8D%E8%A3%85%E7%B3%BB%E7%BB%9F%E5%90%8E%E8%BD%AF%E4%BB%B6%E7%9B%B8%E5%85%B3%E8%AE%BE%E7%BD%AE/">Mine-重装系统后软件相关设置</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">11/24</span>
+            <a class="archive-post-title" href="/2022/11/24/%E5%BF%AB%E6%8D%B7%E9%94%AE%E6%96%B9%E5%BC%8F%E6%95%B4%E7%90%86/">快捷键方式整理</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">11/15</span>
+            <a class="archive-post-title" href="/2022/11/15/LOVE/">LOVE_打火机与公主裙</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">04/17</span>
+            <a class="archive-post-title" href="/2022/04/17/%E5%8A%A8%E6%89%8B%E5%AD%A6%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A001/">动手学深度学习01</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">04/12</span>
+            <a class="archive-post-title" href="/2022/04/12/%E6%90%AD%E5%BB%BAConda%E8%99%9A%E6%8B%9F%E7%8E%AF%E5%A2%83/">搭建Conda虚拟环境</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">03/13</span>
+            <a class="archive-post-title" href="/2022/03/13/%E9%83%A8%E7%BD%B2colab%E5%88%A9%E7%94%A8GPU%E8%B5%84%E6%BA%90%E8%AE%AD%E7%BB%83%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E6%A8%A1%E5%9E%8B/">部署colab利用GPU资源训练深度学习模型</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/03</span>
+            <a class="archive-post-title" href="/2022/02/03/%E9%87%8D%E8%A3%85%E7%B3%BB%E7%BB%9F%E5%90%8EHexo%E5%8D%9A%E5%AE%A2%E9%83%A8%E7%BD%B2%E6%95%99%E7%A8%8B/">重装系统后Hexo博客部署教程</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/03</span>
+            <a class="archive-post-title" href="/2022/02/03/VScode-Anaconda-Pycharm-JDK%E7%9A%84Python%E5%92%8CJava%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE/">VScode+Anaconda+Pycharm+JDK的Python和Java环境配置</a>
+        </li>
+    
+        
+        <li class="archive-post-item">
+            <span class="archive-post-date">02/03</span>
+            <a class="archive-post-title" href="/2022/02/03/DELL%E7%B3%BB%E7%BB%9F%E9%87%8D%E8%A3%85%E6%95%99%E7%A8%8B/">DELL系统重装教程</a>
+        </li>
+    
+    </div>
+</div>
+
+        <div class="sidebar-panel-tags">
+    <div class="sidebar-tags-name">
+        
+            <span class="sidebar-tag-name" data-tags="计算机">
+                <span class="iconfont-archer">&#xe606;</span>
+                计算机
+            </span>
+        
+            <span class="sidebar-tag-name" data-tags="杂货铺-休闲">
+                <span class="iconfont-archer">&#xe606;</span>
+                杂货铺-休闲
+            </span>
+        
+            <span class="sidebar-tag-name" data-tags="环境配置">
+                <span class="iconfont-archer">&#xe606;</span>
+                环境配置
+            </span>
+        
+            <span class="sidebar-tag-name" data-tags="深度学习">
+                <span class="iconfont-archer">&#xe606;</span>
+                深度学习
+            </span>
+        
+            <span class="sidebar-tag-name" data-tags="VFIO">
+                <span class="iconfont-archer">&#xe606;</span>
+                VFIO
+            </span>
+        
+            <span class="sidebar-tag-name" data-tags="KVM">
+                <span class="iconfont-archer">&#xe606;</span>
+                KVM
+            </span>
+        
+            <span class="sidebar-tag-name" data-tags="QEMU">
+                <span class="iconfont-archer">&#xe606;</span>
+                QEMU
+            </span>
+        
+            <span class="sidebar-tag-name" data-tags="ARM64">
+                <span class="iconfont-archer">&#xe606;</span>
+                ARM64
+            </span>
+        
+            <span class="sidebar-tag-name" data-tags="PCI">
+                <span class="iconfont-archer">&#xe606;</span>
+                PCI
+            </span>
+        
+            <span class="sidebar-tag-name" data-tags="任务调度项目">
+                <span class="iconfont-archer">&#xe606;</span>
+                任务调度项目
+            </span>
+        
+    </div>
+    <div class="iconfont-archer sidebar-tags-empty">&#xe678;</div>
+    <div class="tag-load-fail" style="display: none; color: #ccc; font-size: 0.6rem;">
+        缺失模块，请参考主题文档进行安装配置：https://github.com/fi3ework/hexo-theme-archer#%E5%AE%89%E8%A3%85%E4%B8%BB%E9%A2%98
+    </div> 
+    <div class="sidebar-tags-list"></div>
+</div>
+
+        <div class="sidebar-panel-categories">
+    <div class="sidebar-categories-name">
+    
+        <span class="sidebar-category-name" data-categories="虚拟化">
+            <span class="iconfont-archer">&#xe60a;</span>
+            虚拟化
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="ARM64结构与编程实操">
+            <span class="iconfont-archer">&#xe60a;</span>
+            ARM64结构与编程实操
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="内存">
+            <span class="iconfont-archer">&#xe60a;</span>
+            内存
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="重装-环境配置-计算机">
+            <span class="iconfont-archer">&#xe60a;</span>
+            重装-环境配置-计算机
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="C++知识点">
+            <span class="iconfont-archer">&#xe60a;</span>
+            C++知识点
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="Linux内核基础">
+            <span class="iconfont-archer">&#xe60a;</span>
+            Linux内核基础
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="计算机网络">
+            <span class="iconfont-archer">&#xe60a;</span>
+            计算机网络
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="数据结构与算法">
+            <span class="iconfont-archer">&#xe60a;</span>
+            数据结构与算法
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="数据库">
+            <span class="iconfont-archer">&#xe60a;</span>
+            数据库
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="WebServer项目（C++）">
+            <span class="iconfont-archer">&#xe60a;</span>
+            WebServer项目（C++）
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="系统设计">
+            <span class="iconfont-archer">&#xe60a;</span>
+            系统设计
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="深度学习算法">
+            <span class="iconfont-archer">&#xe60a;</span>
+            深度学习算法
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="操作系统">
+            <span class="iconfont-archer">&#xe60a;</span>
+            操作系统
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="设计模式">
+            <span class="iconfont-archer">&#xe60a;</span>
+            设计模式
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="任务调度项目">
+            <span class="iconfont-archer">&#xe60a;</span>
+            任务调度项目
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="内核">
+            <span class="iconfont-archer">&#xe60a;</span>
+            内核
+        </span>
+    
+        <span class="sidebar-category-name" data-categories="Linux内核驱动">
+            <span class="iconfont-archer">&#xe60a;</span>
+            Linux内核驱动
+        </span>
+    
+    </div>
+    <div class="iconfont-archer sidebar-categories-empty">&#xe678;</div>
+    <div class="sidebar-categories-list"></div>
+</div>
+
+    </div>
+</div>
+
+        <!-- site-meta -->
+        <script>
+    var siteMetaRoot = "/"
+    if (siteMetaRoot === "undefined") {
+        siteMetaRoot = '/'
+    }
+    var siteMeta = {
+        url: "https://AkiraZheng.github.io",
+        root: siteMetaRoot,
+        author: "AkiraZheng"
+    }
+</script>
+
+        <!-- import experimental options here -->
+        <!-- Custom Font -->
+
+
+        <!-- main func -->
+        <script src="/scripts/main.js?v=20211217"></script>
+        <!-- dark mode -->
+        <script src="/scripts/dark.js?v=20211217"></script>
+        <!-- fancybox -->
+        <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
+        <!-- algolia -->
+        
+            <div class="site-search site-search-loading">
+    <div class="algolia-popup popup">
+        <div class="algolia-search">
+            <div class="algolia-search-input-icon">
+                <i class="fa fa-search"></i>
+            </div>
+            <div class="algolia-search-input" id="algolia-search-input"></div>
+            <div class="popup-btn-close">
+                <i class="iconfont-archer">&#xe609;</i>
+            </div>
+        </div>
+
+        <div class="algolia-results">
+            <div id="algolia-stats" class="algolia-stats"></div>
+            <div id="algolia-hits"></div>
+            <div id="algolia-pagination" class="algolia-pagination"></div>
+        </div>
+    </div>
+</div>
+            <script src="/scripts/search.js?v=20211217" defer></script>
+        
+        <!-- busuanzi -->
+        
+            <script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" async></script>
+        
+        <!-- CNZZ -->
+        
+        <!-- async load share.js -->
+        
+            <script src="/scripts/share.js?v=20211217" async></script>
+        
+        <!-- mermaid -->
+        
+            <script src='https://cdn.jsdelivr.net/npm/mermaid@8.11.0/dist/mermaid.min.js'></script>
+            <script>
+                if (window.mermaid) {
+                    mermaid.initialize({theme: 'neutral'});
+                }
+            </script>
+        
+    </body>
+</html>
