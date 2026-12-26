@@ -199,14 +199,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -501,6 +501,13 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E5%8A%A0%E8%BD%BD%E5%92%8C%E5%AD%98%E5%82%A8%E6%8C%87%E4%BB%A4"><span class="toc-text">一、加载和存储指令</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8C%E7%AE%80%E5%8D%95%E5%9C%B0%E5%9D%80%E5%81%8F%E7%A7%BB%E4%BB%A3%E7%A0%81%E5%AE%9E%E8%B7%B5"><span class="toc-text">二、简单地址偏移代码实践</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89%E5%AE%9E%E7%8E%B0memcpy%E6%B1%87%E7%BC%96%E5%87%BD%E6%95%B0"><span class="toc-text">三、实现memcpy汇编函数</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9B%9B%E5%AE%9E%E7%8E%B0memset%E5%87%BD%E6%95%B0"><span class="toc-text">四、实现memset函数</span></a></li></ol>
+        </details>
+    
     <article class="article-entry">
         <h1 id="一加载和存储指令">一、加载和存储指令</h1>
 <p>ARM64指令集提供了很多加载和存储指令，比如：</p>
@@ -815,25 +822,6 @@ memset
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E5%8A%A0%E8%BD%BD%E5%92%8C%E5%AD%98%E5%82%A8%E6%8C%87%E4%BB%A4"><span class="toc-text">一、加载和存储指令</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8C%E7%AE%80%E5%8D%95%E5%9C%B0%E5%9D%80%E5%81%8F%E7%A7%BB%E4%BB%A3%E7%A0%81%E5%AE%9E%E8%B7%B5"><span class="toc-text">二、简单地址偏移代码实践</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89%E5%AE%9E%E7%8E%B0memcpy%E6%B1%87%E7%BC%96%E5%87%BD%E6%95%B0"><span class="toc-text">三、实现memcpy汇编函数</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9B%9B%E5%AE%9E%E7%8E%B0memset%E5%87%BD%E6%95%B0"><span class="toc-text">四、实现memset函数</span></a></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3125,9 +3113,9 @@ memset
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3151,7 +3139,7 @@ memset
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3161,7 +3149,7 @@ memset
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

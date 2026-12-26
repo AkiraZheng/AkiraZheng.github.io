@@ -206,14 +206,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -536,6 +536,29 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%9C%AC%E6%96%87%E5%AE%9A%E4%BD%8D"><span class="toc-text">0. 本文定位</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9B%9B%E7%A7%8D%E5%9C%B0%E5%9D%80%E7%A9%BA%E9%97%B4"><span class="toc-text">1. 四种地址空间</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89%E5%A5%97%E9%A1%B5%E8%A1%A8"><span class="toc-text">2. 三套页表</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E8%AE%A4%E7%9F%A5arm64-s2-%E6%98%AF-demand-paged"><span class="toc-text">2.1 关键认知：ARM64 S2 是
+Demand-paged</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#runtime-%E7%BF%BB%E8%AF%91%E8%B7%AF%E5%BE%84"><span class="toc-text">2.2 Runtime 翻译路径</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A1%B5%E8%A1%A8%E5%BB%BA%E7%AB%8B%E6%97%B6%E5%BA%8F"><span class="toc-text">2.3 页表建立时序</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-%E4%BE%A7memoryregion-%E6%A0%91"><span class="toc-text">3. QEMU 侧：MemoryRegion 树</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#mr-%E7%9A%84%E4%B8%89%E7%A7%8D%E7%B1%BB%E5%9E%8B"><span class="toc-text">3.1 MR 的三种类型</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#mr-%E6%A0%91%E5%AE%8C%E6%95%B4%E6%8B%93%E6%89%91"><span class="toc-text">3.2 MR 树完整拓扑</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-%E4%BE%A7vfio-bar-%E7%9A%84%E4%B8%89%E5%B1%82-mr-%E5%B5%8C%E5%A5%97"><span class="toc-text">4. QEMU 侧：VFIO BAR 的三层 MR
+嵌套</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#subregions-%E9%93%BE%E4%B8%80%E4%B8%AA-bar-%E7%9A%84%E4%B8%89%E4%B8%AA-mr-%E5%A6%82%E4%BD%95%E4%B8%B2%E8%81%94"><span class="toc-text">4.1 subregions
+链：一个 BAR 的三个 MR 如何串联</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#mmap-%E6%88%90%E5%8A%9F-vs-%E5%A4%B1%E8%B4%A5-bar-%E7%BB%93%E6%9E%84%E7%9A%84%E4%B8%A4%E7%A7%8D%E5%BD%A2%E6%80%81"><span class="toc-text">4.2 mmap 成功 vs 失败 ——
+BAR 结构的两种形态</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#bar-%E5%A6%82%E4%BD%95%E6%8C%82%E5%85%A5-pci-%E6%80%BB%E7%BA%BF-mr-%E6%A0%91"><span class="toc-text">4.3 BAR 如何挂入 PCI 总线 MR
+树</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#qemu-el0-pci_register_barpci-%E5%8F%B0%E8%B4%A6%E5%9B%BA%E5%8C%96"><span class="toc-text">4.3.1 [QEMU EL0]
+pci_register_bar：PCI 台账固化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#guest-el1-pci-%E6%9E%9A%E4%B8%BE%E8%AF%BB%E5%A4%A7%E5%B0%8F-%E5%88%86%E9%85%8D-gpa-%E5%86%99-bar"><span class="toc-text">4.3.2 [Guest EL1] PCI
+枚举：读大小 + 分配 GPA + 写 BAR</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#qemu-el0-pci_update_mappingsbar-mr-%E6%8C%82%E5%85%A5-gpa"><span class="toc-text">4.3.3 [QEMU EL0]
+pci_update_mappings：BAR MR 挂入 GPA</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-%E4%BE%A7flatview-%E5%B1%95%E5%B9%B3%E4%B8%8E-memslot-%E6%B3%A8%E5%86%8C"><span class="toc-text">5. QEMU 侧：FlatView 展平与
+memslot 注册</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#flatview-%E4%B8%8E-flatrange"><span class="toc-text">5.1 FlatView 与 FlatRange</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#flatview-%E6%B8%B2%E6%9F%93"><span class="toc-text">5.2 FlatView 渲染</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#vfio_sub_page_bar_update_mappingflatview-%E9%87%8D%E5%BB%BA%E5%89%8D%E7%9A%84%E6%89%A9%E5%BC%A0%E6%9C%BA%E4%BC%9A"><span class="toc-text">5.3
+vfio_sub_page_bar_update_mapping：FlatView 重建前的扩张机会</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm_align_section%E5%86%B3%E5%AE%9A-section-%E6%98%AF%E5%90%A6%E8%BF%9B%E5%85%A5-kvm-memslot"><span class="toc-text">5.4
+kvm_align_section：决定 section 是否进入 KVM memslot</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#kvm-%E4%BE%A7memslot-%E4%B8%8E-s2-%E9%A1%B5%E8%A1%A8"><span class="toc-text">6. KVM 侧：memslot 与 S2 页表</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm-memslot-%E7%9A%84%E4%B8%89%E7%BA%A7%E5%B5%8C%E5%A5%97%E7%BB%93%E6%9E%84"><span class="toc-text">6.1 KVM memslot 的三级嵌套结构</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm_memory_slot-%E7%BB%93%E6%9E%84%E4%BD%93"><span class="toc-text">6.2 kvm_memory_slot 结构体</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#memslot-%E4%B8%8E-s2-%E9%A1%B5%E8%A1%A8%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-text">6.3 memslot 与 S2 页表的关系</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qemu-kvmslot-vs-kvm-kvm_memory_slot"><span class="toc-text">6.4 QEMU KVMSlot vs KVM
+kvm_memory_slot</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%95%B0%E6%8D%AE%E9%93%BE%E8%B7%AF"><span class="toc-text">7. 完整数据链路</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B5%81%E7%A8%8B%E6%A6%82%E8%A7%88"><span class="toc-text">7.1 流程概览</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%A8%E9%87%8F%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E5%85%B3%E7%B3%BB%E5%9B%BE"><span class="toc-text">7.2 全量数据结构关系图</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%AD%A3%E5%B8%B8%E5%9C%BA%E6%99%AF%E8%B5%B0%E4%B8%80%E9%81%8D"><span class="toc-text">8. 正常场景走一遍</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%99%84%E5%BD%95-a%E4%B8%89%E5%A5%97%E9%A1%B5%E8%A1%A8%E5%BB%BA%E7%AB%8B%E6%B5%81%E7%A8%8B%E4%B8%8E%E8%BF%90%E8%A1%8C%E6%97%B6%E5%85%B3%E7%B3%BB"><span class="toc-text">附录
+A：三套页表建立流程与运行时关系</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%99%84%E5%BD%95-bops-%E5%9B%9E%E8%B0%83%E4%B8%8E-mmio-%E6%85%A2%E8%B7%AF%E5%BE%84%E6%B4%BE%E5%8F%91"><span class="toc-text">附录 B：ops 回调与 MMIO
+慢路径派发</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%99%84%E5%BD%95-cbar-%E9%87%8D%E5%8F%A0%E5%9C%BA%E6%99%AF%E4%B8%8B%E7%9A%84%E5%AE%8C%E6%95%B4%E8%B0%83%E7%94%A8%E9%93%BE"><span class="toc-text">附录 C：BAR
+重叠场景下的完整调用链</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%99%84%E5%BD%95-d%E4%BB%8E-l3-%E5%88%B0-kvm-s2-%E9%A1%B5%E8%A1%A8%E7%9A%84-ascii-%E6%95%B0%E6%8D%AE%E6%B5%81%E5%9B%BE"><span class="toc-text">附录 D：从 L3 到
+KVM S2 页表的 ASCII 数据流图</span></a></li></ol>
+        </details>
+    
     <article class="article-entry">
         <h1 id="本文定位">0. 本文定位</h1>
 <p>VFIO 设备直通让虚拟机直接访问物理 PCI 设备，绕过 QEMU
@@ -1501,41 +1524,6 @@ KVM S2 页表的 ASCII 数据流图</h1>
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%9C%AC%E6%96%87%E5%AE%9A%E4%BD%8D"><span class="toc-text">0. 本文定位</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9B%9B%E7%A7%8D%E5%9C%B0%E5%9D%80%E7%A9%BA%E9%97%B4"><span class="toc-text">1. 四种地址空间</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89%E5%A5%97%E9%A1%B5%E8%A1%A8"><span class="toc-text">2. 三套页表</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E8%AE%A4%E7%9F%A5arm64-s2-%E6%98%AF-demand-paged"><span class="toc-text">2.1 关键认知：ARM64 S2 是
-Demand-paged</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#runtime-%E7%BF%BB%E8%AF%91%E8%B7%AF%E5%BE%84"><span class="toc-text">2.2 Runtime 翻译路径</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A1%B5%E8%A1%A8%E5%BB%BA%E7%AB%8B%E6%97%B6%E5%BA%8F"><span class="toc-text">2.3 页表建立时序</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-%E4%BE%A7memoryregion-%E6%A0%91"><span class="toc-text">3. QEMU 侧：MemoryRegion 树</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#mr-%E7%9A%84%E4%B8%89%E7%A7%8D%E7%B1%BB%E5%9E%8B"><span class="toc-text">3.1 MR 的三种类型</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#mr-%E6%A0%91%E5%AE%8C%E6%95%B4%E6%8B%93%E6%89%91"><span class="toc-text">3.2 MR 树完整拓扑</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-%E4%BE%A7vfio-bar-%E7%9A%84%E4%B8%89%E5%B1%82-mr-%E5%B5%8C%E5%A5%97"><span class="toc-text">4. QEMU 侧：VFIO BAR 的三层 MR
-嵌套</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#subregions-%E9%93%BE%E4%B8%80%E4%B8%AA-bar-%E7%9A%84%E4%B8%89%E4%B8%AA-mr-%E5%A6%82%E4%BD%95%E4%B8%B2%E8%81%94"><span class="toc-text">4.1 subregions
-链：一个 BAR 的三个 MR 如何串联</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#mmap-%E6%88%90%E5%8A%9F-vs-%E5%A4%B1%E8%B4%A5-bar-%E7%BB%93%E6%9E%84%E7%9A%84%E4%B8%A4%E7%A7%8D%E5%BD%A2%E6%80%81"><span class="toc-text">4.2 mmap 成功 vs 失败 ——
-BAR 结构的两种形态</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#bar-%E5%A6%82%E4%BD%95%E6%8C%82%E5%85%A5-pci-%E6%80%BB%E7%BA%BF-mr-%E6%A0%91"><span class="toc-text">4.3 BAR 如何挂入 PCI 总线 MR
-树</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#qemu-el0-pci_register_barpci-%E5%8F%B0%E8%B4%A6%E5%9B%BA%E5%8C%96"><span class="toc-text">4.3.1 [QEMU EL0]
-pci_register_bar：PCI 台账固化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#guest-el1-pci-%E6%9E%9A%E4%B8%BE%E8%AF%BB%E5%A4%A7%E5%B0%8F-%E5%88%86%E9%85%8D-gpa-%E5%86%99-bar"><span class="toc-text">4.3.2 [Guest EL1] PCI
-枚举：读大小 + 分配 GPA + 写 BAR</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#qemu-el0-pci_update_mappingsbar-mr-%E6%8C%82%E5%85%A5-gpa"><span class="toc-text">4.3.3 [QEMU EL0]
-pci_update_mappings：BAR MR 挂入 GPA</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-%E4%BE%A7flatview-%E5%B1%95%E5%B9%B3%E4%B8%8E-memslot-%E6%B3%A8%E5%86%8C"><span class="toc-text">5. QEMU 侧：FlatView 展平与
-memslot 注册</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#flatview-%E4%B8%8E-flatrange"><span class="toc-text">5.1 FlatView 与 FlatRange</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#flatview-%E6%B8%B2%E6%9F%93"><span class="toc-text">5.2 FlatView 渲染</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#vfio_sub_page_bar_update_mappingflatview-%E9%87%8D%E5%BB%BA%E5%89%8D%E7%9A%84%E6%89%A9%E5%BC%A0%E6%9C%BA%E4%BC%9A"><span class="toc-text">5.3
-vfio_sub_page_bar_update_mapping：FlatView 重建前的扩张机会</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm_align_section%E5%86%B3%E5%AE%9A-section-%E6%98%AF%E5%90%A6%E8%BF%9B%E5%85%A5-kvm-memslot"><span class="toc-text">5.4
-kvm_align_section：决定 section 是否进入 KVM memslot</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#kvm-%E4%BE%A7memslot-%E4%B8%8E-s2-%E9%A1%B5%E8%A1%A8"><span class="toc-text">6. KVM 侧：memslot 与 S2 页表</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm-memslot-%E7%9A%84%E4%B8%89%E7%BA%A7%E5%B5%8C%E5%A5%97%E7%BB%93%E6%9E%84"><span class="toc-text">6.1 KVM memslot 的三级嵌套结构</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm_memory_slot-%E7%BB%93%E6%9E%84%E4%BD%93"><span class="toc-text">6.2 kvm_memory_slot 结构体</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#memslot-%E4%B8%8E-s2-%E9%A1%B5%E8%A1%A8%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-text">6.3 memslot 与 S2 页表的关系</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qemu-kvmslot-vs-kvm-kvm_memory_slot"><span class="toc-text">6.4 QEMU KVMSlot vs KVM
-kvm_memory_slot</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%95%B0%E6%8D%AE%E9%93%BE%E8%B7%AF"><span class="toc-text">7. 完整数据链路</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B5%81%E7%A8%8B%E6%A6%82%E8%A7%88"><span class="toc-text">7.1 流程概览</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%A8%E9%87%8F%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E5%85%B3%E7%B3%BB%E5%9B%BE"><span class="toc-text">7.2 全量数据结构关系图</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%AD%A3%E5%B8%B8%E5%9C%BA%E6%99%AF%E8%B5%B0%E4%B8%80%E9%81%8D"><span class="toc-text">8. 正常场景走一遍</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%99%84%E5%BD%95-a%E4%B8%89%E5%A5%97%E9%A1%B5%E8%A1%A8%E5%BB%BA%E7%AB%8B%E6%B5%81%E7%A8%8B%E4%B8%8E%E8%BF%90%E8%A1%8C%E6%97%B6%E5%85%B3%E7%B3%BB"><span class="toc-text">附录
-A：三套页表建立流程与运行时关系</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%99%84%E5%BD%95-bops-%E5%9B%9E%E8%B0%83%E4%B8%8E-mmio-%E6%85%A2%E8%B7%AF%E5%BE%84%E6%B4%BE%E5%8F%91"><span class="toc-text">附录 B：ops 回调与 MMIO
-慢路径派发</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%99%84%E5%BD%95-cbar-%E9%87%8D%E5%8F%A0%E5%9C%BA%E6%99%AF%E4%B8%8B%E7%9A%84%E5%AE%8C%E6%95%B4%E8%B0%83%E7%94%A8%E9%93%BE"><span class="toc-text">附录 C：BAR
-重叠场景下的完整调用链</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%99%84%E5%BD%95-d%E4%BB%8E-l3-%E5%88%B0-kvm-s2-%E9%A1%B5%E8%A1%A8%E7%9A%84-ascii-%E6%95%B0%E6%8D%AE%E6%B5%81%E5%9B%BE"><span class="toc-text">附录 D：从 L3 到
-KVM S2 页表的 ASCII 数据流图</span></a></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3827,9 +3815,9 @@ KVM S2 页表的 ASCII 数据流图</span></a></li></ol>
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3853,7 +3841,7 @@ KVM S2 页表的 ASCII 数据流图</span></a></li></ol>
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3863,7 +3851,7 @@ KVM S2 页表的 ASCII 数据流图</span></a></li></ol>
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

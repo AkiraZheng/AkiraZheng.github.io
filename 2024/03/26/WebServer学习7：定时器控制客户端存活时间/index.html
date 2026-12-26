@@ -201,14 +201,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -503,6 +503,16 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E6%A6%82%E8%BF%B0%E6%9C%AC%E9%A1%B9%E7%9B%AE%E4%B8%AD%E5%AE%9A%E6%97%B6%E5%99%A8%E7%9A%84%E4%BD%BF%E7%94%A8"><span class="toc-text">一、概述本项目中定时器的使用</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9A%E6%97%B6%E5%99%A8%E7%9A%84%E4%BD%9C%E7%94%A8"><span class="toc-text">1.1 定时器的作用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9A%E6%97%B6%E5%99%A8%E5%A4%84%E7%90%86%E9%9D%9E%E6%B4%BB%E8%B7%83%E8%BF%9E%E6%8E%A5"><span class="toc-text">1.2 定时器处理非活跃连接</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E5%AE%9A%E6%97%B6%E5%99%A8%E5%AE%B9%E5%99%A8%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-text">二、定时器容器的实现</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%94%A8%E6%88%B7%E8%8A%82%E7%82%B9%E7%9A%84%E5%AE%9A%E4%B9%89client_data"><span class="toc-text">2.1 用户节点的定义client_data</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%8A%82%E7%82%B9%E4%B8%AD%E7%9A%84%E5%AE%9A%E6%97%B6%E5%99%A8%E8%8A%82%E7%82%B9%E7%B1%BButil_timer"><span class="toc-text">2.2
+节点中的定时器节点类util_timer</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9A%E6%97%B6%E5%99%A8%E5%AE%B9%E5%99%A8%E5%8F%8C%E5%90%91%E5%8D%87%E5%BA%8F%E9%93%BE%E8%A1%A8"><span class="toc-text">2.3 定时器容器（双向升序链表）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E5%AE%9A%E6%97%B6%E5%AE%9E%E7%8E%B0%E4%B8%8E%E4%BF%A1%E5%8F%B7%E9%80%9A%E4%BF%A1%E6%B5%81%E7%A8%8B"><span class="toc-text">三、定时实现与信号通信流程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AE%A1%E9%81%93%E7%9A%84%E5%88%9B%E5%BB%BA"><span class="toc-text">3.1 管道的创建</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#socketpair%E5%87%BD%E6%95%B0%E5%88%9B%E5%BB%BA%E7%AE%A1%E9%81%93"><span class="toc-text">3.1.1 socketpair函数创建管道</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%AE%A1%E9%81%93%E4%B8%AD%E4%BC%A0%E9%80%92%E7%9A%84%E4%BF%A1%E5%8F%B7%E5%80%BC"><span class="toc-text">3.1.2 管道中传递的信号值</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BF%A1%E5%8F%B7%E9%80%9A%E4%BF%A1%E6%B5%81%E7%A8%8B"><span class="toc-text">3.2 信号通信流程</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#addsig%E5%87%BD%E6%95%B0%E6%B3%A8%E5%86%8C%E7%BB%91%E5%AE%9A%E4%BF%A1%E5%8F%B7-%E4%BF%A1%E5%8F%B7%E5%A4%84%E7%90%86%E5%87%BD%E6%95%B0"><span class="toc-text">3.2.1
+addsig函数：注册绑定信号-信号处理函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#sig_handler%E5%87%BD%E6%95%B0%E4%BF%A1%E5%8F%B7%E5%A4%84%E7%90%86%E5%87%BD%E6%95%B0"><span class="toc-text">3.2.2
+sig_handler函数：信号处理函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%BB%E7%A8%8B%E5%BA%8F%E4%B8%AD%E6%B3%A8%E5%86%8C%E4%BF%A1%E5%8F%B7"><span class="toc-text">3.2.3 主程序中注册信号</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E5%AE%8C%E6%95%B4%E7%9A%84%E5%AE%9A%E6%97%B6%E5%99%A8%E4%BD%BF%E7%94%A8%E6%B5%81%E7%A8%8B%E4%B8%BB%E5%BE%AA%E7%8E%AF%E4%B8%AD"><span class="toc-text">四、完整的定时器使用流程（主循环中）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E6%80%BB%E7%BB%93"><span class="toc-text">五、总结</span></a></li></ol>
+        </details>
+    
     <article class="article-entry">
         <h2 id="一概述本项目中定时器的使用">一、概述本项目中定时器的使用</h2>
 <h3 id="定时器的作用">1.1 定时器的作用</h3>
@@ -809,28 +819,6 @@ sig_handler函数：信号处理函数</h4>
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E6%A6%82%E8%BF%B0%E6%9C%AC%E9%A1%B9%E7%9B%AE%E4%B8%AD%E5%AE%9A%E6%97%B6%E5%99%A8%E7%9A%84%E4%BD%BF%E7%94%A8"><span class="toc-text">一、概述本项目中定时器的使用</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9A%E6%97%B6%E5%99%A8%E7%9A%84%E4%BD%9C%E7%94%A8"><span class="toc-text">1.1 定时器的作用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9A%E6%97%B6%E5%99%A8%E5%A4%84%E7%90%86%E9%9D%9E%E6%B4%BB%E8%B7%83%E8%BF%9E%E6%8E%A5"><span class="toc-text">1.2 定时器处理非活跃连接</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E5%AE%9A%E6%97%B6%E5%99%A8%E5%AE%B9%E5%99%A8%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-text">二、定时器容器的实现</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%94%A8%E6%88%B7%E8%8A%82%E7%82%B9%E7%9A%84%E5%AE%9A%E4%B9%89client_data"><span class="toc-text">2.1 用户节点的定义client_data</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%8A%82%E7%82%B9%E4%B8%AD%E7%9A%84%E5%AE%9A%E6%97%B6%E5%99%A8%E8%8A%82%E7%82%B9%E7%B1%BButil_timer"><span class="toc-text">2.2
-节点中的定时器节点类util_timer</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9A%E6%97%B6%E5%99%A8%E5%AE%B9%E5%99%A8%E5%8F%8C%E5%90%91%E5%8D%87%E5%BA%8F%E9%93%BE%E8%A1%A8"><span class="toc-text">2.3 定时器容器（双向升序链表）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E5%AE%9A%E6%97%B6%E5%AE%9E%E7%8E%B0%E4%B8%8E%E4%BF%A1%E5%8F%B7%E9%80%9A%E4%BF%A1%E6%B5%81%E7%A8%8B"><span class="toc-text">三、定时实现与信号通信流程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AE%A1%E9%81%93%E7%9A%84%E5%88%9B%E5%BB%BA"><span class="toc-text">3.1 管道的创建</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#socketpair%E5%87%BD%E6%95%B0%E5%88%9B%E5%BB%BA%E7%AE%A1%E9%81%93"><span class="toc-text">3.1.1 socketpair函数创建管道</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%AE%A1%E9%81%93%E4%B8%AD%E4%BC%A0%E9%80%92%E7%9A%84%E4%BF%A1%E5%8F%B7%E5%80%BC"><span class="toc-text">3.1.2 管道中传递的信号值</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BF%A1%E5%8F%B7%E9%80%9A%E4%BF%A1%E6%B5%81%E7%A8%8B"><span class="toc-text">3.2 信号通信流程</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#addsig%E5%87%BD%E6%95%B0%E6%B3%A8%E5%86%8C%E7%BB%91%E5%AE%9A%E4%BF%A1%E5%8F%B7-%E4%BF%A1%E5%8F%B7%E5%A4%84%E7%90%86%E5%87%BD%E6%95%B0"><span class="toc-text">3.2.1
-addsig函数：注册绑定信号-信号处理函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#sig_handler%E5%87%BD%E6%95%B0%E4%BF%A1%E5%8F%B7%E5%A4%84%E7%90%86%E5%87%BD%E6%95%B0"><span class="toc-text">3.2.2
-sig_handler函数：信号处理函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%BB%E7%A8%8B%E5%BA%8F%E4%B8%AD%E6%B3%A8%E5%86%8C%E4%BF%A1%E5%8F%B7"><span class="toc-text">3.2.3 主程序中注册信号</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E5%AE%8C%E6%95%B4%E7%9A%84%E5%AE%9A%E6%97%B6%E5%99%A8%E4%BD%BF%E7%94%A8%E6%B5%81%E7%A8%8B%E4%B8%BB%E5%BE%AA%E7%8E%AF%E4%B8%AD"><span class="toc-text">四、完整的定时器使用流程（主循环中）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E6%80%BB%E7%BB%93"><span class="toc-text">五、总结</span></a></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3122,9 +3110,9 @@ sig_handler函数：信号处理函数</span></a></li><li class="toc-item toc-le
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3148,7 +3136,7 @@ sig_handler函数：信号处理函数</span></a></li><li class="toc-item toc-le
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3158,7 +3146,7 @@ sig_handler函数：信号处理函数</span></a></li><li class="toc-item toc-le
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

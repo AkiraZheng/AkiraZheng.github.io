@@ -195,14 +195,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -497,6 +497,44 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-hotplug-armv8-vm-%E5%90%AF%E5%8A%A8-mmfr-%E5%AF%84%E5%AD%98%E5%99%A8%E9%85%8D%E7%BD%AE%E4%B8%8E-kvm-ioctl-%E4%B8%8B%E5%8F%91%E5%AE%8C%E6%95%B4%E8%B0%83%E7%94%A8%E8%B7%AF%E5%BE%84"><span class="toc-text">QEMU
+Hotplug ARMv8 — VM 启动 MMFR 寄存器配置与 KVM ioctl
+下发完整调用路径</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%BB%E8%A7%88"><span class="toc-text">📋 总览</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-0%E6%8E%A2%E6%B5%8B-host-cpu-%E7%89%B9%E6%80%A7%E8%AF%BB-mmfr%E4%B8%8D%E4%B8%8B%E5%8F%91"><span class="toc-text">🔴 阶段 0：探测 Host CPU
+特性（读 MMFR，不下发）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B5%81%E7%A8%8B"><span class="toc-text">流程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E5%AE%9E%E7%8E%B0"><span class="toc-text">关键实现</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-1%E5%88%9B%E5%BB%BA-vcpu-qom-%E5%AF%B9%E8%B1%A1"><span class="toc-text">🟡 阶段 1：创建 vCPU QOM 对象</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E4%BB%A3%E7%A0%81%E8%B7%AF%E5%BE%84"><span class="toc-text">关键代码路径</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-2cpu-realize-%E8%B0%83%E7%94%A8%E9%93%BE%E6%A0%B8%E5%BF%83%E8%B7%AF%E5%BE%84"><span class="toc-text">🟢 阶段 2：CPU Realize
+调用链（核心路径）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-a%E7%AB%8B%E5%8D%B3-realize%E5%89%8D-smp_cpus-%E4%B8%AA-vcpu"><span class="toc-text">路径 A：立即 realize（前
+smp_cpus 个 vCPU）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-blazy-realizationhotplug-%E7%89%B9%E6%80%A7disabled-vcpus"><span class="toc-text">路径 B：Lazy
+Realization（hotplug 特性，disabled vCPUs）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kvm_create_vcpu-%E7%9A%84-unpark-%E9%80%BB%E8%BE%91"><span class="toc-text">kvm_create_vcpu 的 unpark
+逻辑</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-3kvm-ioctl-%E4%B8%8B%E5%8F%91-mmfr-%E5%AF%84%E5%AD%98%E5%99%A8%E9%85%8D%E7%BD%AE"><span class="toc-text">🔵 阶段 3：KVM ioctl 下发
+— MMFR 寄存器配置</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4-ioctl-%E5%BA%8F%E5%88%97"><span class="toc-text">完整 ioctl 序列</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kvm_arm_init_cpreg_list-mmfr-%E9%85%8D%E7%BD%AE%E7%9A%84%E6%A0%B8%E5%BF%83"><span class="toc-text">kvm_arm_init_cpreg_list
+— MMFR 配置的核心</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm_get_reg_list-%E8%83%BD%E8%8E%B7%E5%8F%96%E5%93%AA%E4%BA%9B%E5%AF%84%E5%AD%98%E5%99%A8"><span class="toc-text">KVM_GET_REG_LIST
+能获取哪些寄存器</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AF%84%E5%AD%98%E5%99%A8-id-%E7%BC%96%E7%A0%81%E6%A0%BC%E5%BC%8F"><span class="toc-text">寄存器 ID 编码格式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%83%BD%E8%8E%B7%E5%8F%96%E5%88%B0%E7%9A%84%E5%AF%84%E5%AD%98%E5%99%A8%E5%88%86%E7%B1%BB"><span class="toc-text">能获取到的寄存器分类</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#kvm_reg_arm_core-core-%E5%AF%84%E5%AD%98%E5%99%A8%E9%80%9A%E7%94%A8%E5%AF%84%E5%AD%98%E5%99%A8-%E7%8A%B6%E6%80%81"><span class="toc-text">1. KVM_REG_ARM_CORE
+— Core 寄存器（通用寄存器 + 状态）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#system-registers-%E7%B3%BB%E7%BB%9F%E5%AF%84%E5%AD%98%E5%99%A8%E6%9C%80%E9%87%8D%E8%A6%81%E7%9A%84%E9%83%A8%E5%88%86"><span class="toc-text">2. System Registers —
+系统寄存器（最重要的部分）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#kvm_reg_arm64_sve-sve-%E5%AF%84%E5%AD%98%E5%99%A8"><span class="toc-text">3. KVM_REG_ARM64_SVE — SVE
+寄存器</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#kvm_reg_arm_fw-%E5%9B%BA%E4%BB%B6%E5%AF%84%E5%AD%98%E5%99%A8"><span class="toc-text">4. KVM_REG_ARM_FW — 固件寄存器</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%96%E5%86%B3%E4%BA%8E%E4%BB%80%E4%B9%88%E5%9B%A0%E7%B4%A0"><span class="toc-text">取决于什么因素？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E4%BB%A3%E7%A0%81%E8%B7%AF%E5%BE%84kernel-%E4%BE%A7"><span class="toc-text">关键代码路径（Kernel 侧）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E9%99%85%E4%BE%8B%E5%AD%90"><span class="toc-text">实际例子</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E8%B0%83%E7%94%A8%E8%B7%AF%E5%BE%84%E5%9B%BE"><span class="toc-text">📊 完整调用路径图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm-ioctl-%E4%B8%8B%E5%8F%91%E9%A1%BA%E5%BA%8F%E6%80%BB%E7%BB%93"><span class="toc-text">📋 KVM ioctl 下发顺序总结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%BB%93%E8%AE%BA"><span class="toc-text">🔑 关键结论</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#cpu-%E7%83%AD%E6%8F%92%E6%8B%94armcpu-%E7%BB%93%E6%9E%84%E4%BD%93%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F"><span class="toc-text">🔴 CPU 热插拔：ARMCPU
+结构体生命周期</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-1%E7%BB%93%E6%9E%84%E4%BD%93%E5%88%86%E9%85%8D-initfn-%E9%BB%98%E8%AE%A4%E5%80%BCobject_new"><span class="toc-text">阶段 1：结构体分配 +
+initfn 默认值（object_new）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-2machvirt_init-%E4%B8%AD%E6%89%B9%E9%87%8F%E8%B5%8B%E5%80%BC%E5%8C%85%E6%8B%AC%E7%83%AD%E6%8F%92%E6%8B%94%E7%9A%84-vcpu"><span class="toc-text">阶段
+2：machvirt_init 中批量赋值（包括热插拔的 vCPU）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-3lazy-realization%E7%83%AD%E6%8F%92%E6%8B%94%E9%A2%84%E7%95%99%E8%B7%AF%E5%BE%84"><span class="toc-text">阶段 3：Lazy
+Realization（热插拔预留路径）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-4%E7%83%AD%E6%8F%92%E6%8B%94%E6%97%B6-realizearmcpu-%E6%9C%80%E7%BB%88%E6%BF%80%E6%B4%BB"><span class="toc-text">阶段 4：热插拔时
+Realize（ARMCPU 最终激活）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%97%B6%E9%97%B4%E7%BA%BF%E6%80%BB%E7%BB%93"><span class="toc-text">完整时间线总结</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#vcpu-fd-%E4%B8%8E-armcpu-%E7%BB%93%E6%9E%84%E4%BD%93%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-text">vCPU fd 与 ARMCPU
+结构体的关系</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%BB%93%E8%AE%BA-1"><span class="toc-text">关键结论</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%83%AD%E6%8F%92%E6%8B%94%E6%97%B6-cpuobj-%E7%9A%84%E6%9D%A5%E6%BA%90%E4%BB%8E%E5%93%AA%E9%87%8C%E6%8B%BF%E7%9A%84"><span class="toc-text">🔴 热插拔时 cpuobj
+的来源：从哪里拿的？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#cpuobj-%E7%9A%84%E5%AD%98%E5%82%A8%E4%BD%8D%E7%BD%AE"><span class="toc-text">cpuobj 的存储位置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9D%A1%E7%83%AD%E6%8F%92%E8%A7%A6%E5%8F%91%E8%B7%AF%E5%BE%84"><span class="toc-text">3 条热插触发路径</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-aacpi-ged-%E7%83%AD%E6%8F%92%E6%8B%94%E4%B8%BB%E8%A6%81%E8%B7%AF%E5%BE%84"><span class="toc-text">路径 A：ACPI GED
+热插拔（主要路径）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-bqmp-device_add-%E5%91%BD%E4%BB%A4"><span class="toc-text">路径 B：QMP device_add
+命令</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-c-device-%E5%91%BD%E4%BB%A4%E8%A1%8C%E5%90%AF%E5%8A%A8%E6%97%B6%E8%AE%BE%E7%BD%AE"><span class="toc-text">路径 C：-device
+命令行（启动时设置）</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#cpuobj-%E5%AD%97%E6%AE%B5%E8%B5%8B%E5%80%BC%E6%97%B6%E9%97%B4%E7%BA%BF%E5%AE%8C%E6%95%B4%E6%B1%87%E6%80%BB"><span class="toc-text">cpuobj
+字段赋值时间线（完整汇总）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E5%85%B3%E7%B3%BB%E5%9B%BE"><span class="toc-text">核心数据结构关系图</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%BB%93%E8%AE%BA-2"><span class="toc-text">关键结论</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm_set_one_reg-%E8%B0%83%E7%94%A8%E6%97%B6%E6%9C%BA%E6%AF%8F%E6%AC%A1%E7%83%AD%E6%8F%92%E9%83%BD%E4%BC%9A%E6%89%A7%E8%A1%8C%E5%90%97"><span class="toc-text">🔴 KVM_SET_ONE_REG
+调用时机：每次热插都会执行吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#mmfr-%E7%AD%89-id-%E5%AF%84%E5%AD%98%E5%99%A8%E8%B0%81%E5%9C%A8%E9%85%8D%E8%B0%81%E5%9C%A8%E5%86%99"><span class="toc-text">MMFR 等 ID
+寄存器：谁在配？谁在写？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#qemu-%E4%BE%A7-kvm_set_one_reg-%E7%9A%84%E5%AE%9E%E9%99%85%E8%B0%83%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="toc-text">QEMU 侧 KVM_SET_ONE_REG
+的实际调用场景</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#write_kvmstate_to_list-%E5%90%8D%E5%AD%97%E8%AF%AF%E5%AF%BC"><span class="toc-text">write_kvmstate_to_list()
+— 名字误导</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%97%B6%E9%97%B4%E7%BA%BFmmfr-%E5%AF%84%E5%AD%98%E5%99%A8%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F"><span class="toc-text">完整时间线：MMFR
+寄存器生命周期</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%BB%93%E8%AE%BA-3"><span class="toc-text">关键结论</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9E%B6%E6%9E%84%E5%9B%BE%E8%A1%A8"><span class="toc-text">📐 架构图表</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#qemu-vm-%E5%90%AF%E5%8A%A8-%E5%AE%8C%E6%95%B4%E6%9E%B6%E6%9E%84%E6%B5%81%E7%A8%8B"><span class="toc-text">1. QEMU VM 启动 — 完整架构流程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#vcpu-fd-parkunpark-%E6%9C%BA%E5%88%B6%E8%AF%A6%E8%A7%A3"><span class="toc-text">2. vCPU fd Park&#x2F;Unpark
+机制详解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#mmfr-%E5%AF%84%E5%AD%98%E5%99%A8%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F-kvm_set_one_reg-%E8%B0%83%E7%94%A8%E6%97%B6%E6%9C%BA"><span class="toc-text">3. MMFR
+寄存器生命周期 — KVM_SET_ONE_REG 调用时机</span></a></li></ol></li></ol></li></ol>
+        </details>
+    
     <article class="article-entry">
         <h1 id="qemu-hotplug-armv8-vm-启动-mmfr-寄存器配置与-kvm-ioctl-下发完整调用路径">QEMU
 Hotplug ARMv8 — VM 启动 MMFR 寄存器配置与 KVM ioctl
@@ -1608,56 +1646,6 @@ realize</strong>：初始化时调用一次（parked），热插时<strong>不�
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-hotplug-armv8-vm-%E5%90%AF%E5%8A%A8-mmfr-%E5%AF%84%E5%AD%98%E5%99%A8%E9%85%8D%E7%BD%AE%E4%B8%8E-kvm-ioctl-%E4%B8%8B%E5%8F%91%E5%AE%8C%E6%95%B4%E8%B0%83%E7%94%A8%E8%B7%AF%E5%BE%84"><span class="toc-text">QEMU
-Hotplug ARMv8 — VM 启动 MMFR 寄存器配置与 KVM ioctl
-下发完整调用路径</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%BB%E8%A7%88"><span class="toc-text">📋 总览</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-0%E6%8E%A2%E6%B5%8B-host-cpu-%E7%89%B9%E6%80%A7%E8%AF%BB-mmfr%E4%B8%8D%E4%B8%8B%E5%8F%91"><span class="toc-text">🔴 阶段 0：探测 Host CPU
-特性（读 MMFR，不下发）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B5%81%E7%A8%8B"><span class="toc-text">流程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E5%AE%9E%E7%8E%B0"><span class="toc-text">关键实现</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-1%E5%88%9B%E5%BB%BA-vcpu-qom-%E5%AF%B9%E8%B1%A1"><span class="toc-text">🟡 阶段 1：创建 vCPU QOM 对象</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E4%BB%A3%E7%A0%81%E8%B7%AF%E5%BE%84"><span class="toc-text">关键代码路径</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-2cpu-realize-%E8%B0%83%E7%94%A8%E9%93%BE%E6%A0%B8%E5%BF%83%E8%B7%AF%E5%BE%84"><span class="toc-text">🟢 阶段 2：CPU Realize
-调用链（核心路径）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-a%E7%AB%8B%E5%8D%B3-realize%E5%89%8D-smp_cpus-%E4%B8%AA-vcpu"><span class="toc-text">路径 A：立即 realize（前
-smp_cpus 个 vCPU）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-blazy-realizationhotplug-%E7%89%B9%E6%80%A7disabled-vcpus"><span class="toc-text">路径 B：Lazy
-Realization（hotplug 特性，disabled vCPUs）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kvm_create_vcpu-%E7%9A%84-unpark-%E9%80%BB%E8%BE%91"><span class="toc-text">kvm_create_vcpu 的 unpark
-逻辑</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-3kvm-ioctl-%E4%B8%8B%E5%8F%91-mmfr-%E5%AF%84%E5%AD%98%E5%99%A8%E9%85%8D%E7%BD%AE"><span class="toc-text">🔵 阶段 3：KVM ioctl 下发
-— MMFR 寄存器配置</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4-ioctl-%E5%BA%8F%E5%88%97"><span class="toc-text">完整 ioctl 序列</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kvm_arm_init_cpreg_list-mmfr-%E9%85%8D%E7%BD%AE%E7%9A%84%E6%A0%B8%E5%BF%83"><span class="toc-text">kvm_arm_init_cpreg_list
-— MMFR 配置的核心</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm_get_reg_list-%E8%83%BD%E8%8E%B7%E5%8F%96%E5%93%AA%E4%BA%9B%E5%AF%84%E5%AD%98%E5%99%A8"><span class="toc-text">KVM_GET_REG_LIST
-能获取哪些寄存器</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AF%84%E5%AD%98%E5%99%A8-id-%E7%BC%96%E7%A0%81%E6%A0%BC%E5%BC%8F"><span class="toc-text">寄存器 ID 编码格式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%83%BD%E8%8E%B7%E5%8F%96%E5%88%B0%E7%9A%84%E5%AF%84%E5%AD%98%E5%99%A8%E5%88%86%E7%B1%BB"><span class="toc-text">能获取到的寄存器分类</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#kvm_reg_arm_core-core-%E5%AF%84%E5%AD%98%E5%99%A8%E9%80%9A%E7%94%A8%E5%AF%84%E5%AD%98%E5%99%A8-%E7%8A%B6%E6%80%81"><span class="toc-text">1. KVM_REG_ARM_CORE
-— Core 寄存器（通用寄存器 + 状态）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#system-registers-%E7%B3%BB%E7%BB%9F%E5%AF%84%E5%AD%98%E5%99%A8%E6%9C%80%E9%87%8D%E8%A6%81%E7%9A%84%E9%83%A8%E5%88%86"><span class="toc-text">2. System Registers —
-系统寄存器（最重要的部分）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#kvm_reg_arm64_sve-sve-%E5%AF%84%E5%AD%98%E5%99%A8"><span class="toc-text">3. KVM_REG_ARM64_SVE — SVE
-寄存器</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#kvm_reg_arm_fw-%E5%9B%BA%E4%BB%B6%E5%AF%84%E5%AD%98%E5%99%A8"><span class="toc-text">4. KVM_REG_ARM_FW — 固件寄存器</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%96%E5%86%B3%E4%BA%8E%E4%BB%80%E4%B9%88%E5%9B%A0%E7%B4%A0"><span class="toc-text">取决于什么因素？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E4%BB%A3%E7%A0%81%E8%B7%AF%E5%BE%84kernel-%E4%BE%A7"><span class="toc-text">关键代码路径（Kernel 侧）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E9%99%85%E4%BE%8B%E5%AD%90"><span class="toc-text">实际例子</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E8%B0%83%E7%94%A8%E8%B7%AF%E5%BE%84%E5%9B%BE"><span class="toc-text">📊 完整调用路径图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm-ioctl-%E4%B8%8B%E5%8F%91%E9%A1%BA%E5%BA%8F%E6%80%BB%E7%BB%93"><span class="toc-text">📋 KVM ioctl 下发顺序总结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%BB%93%E8%AE%BA"><span class="toc-text">🔑 关键结论</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#cpu-%E7%83%AD%E6%8F%92%E6%8B%94armcpu-%E7%BB%93%E6%9E%84%E4%BD%93%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F"><span class="toc-text">🔴 CPU 热插拔：ARMCPU
-结构体生命周期</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-1%E7%BB%93%E6%9E%84%E4%BD%93%E5%88%86%E9%85%8D-initfn-%E9%BB%98%E8%AE%A4%E5%80%BCobject_new"><span class="toc-text">阶段 1：结构体分配 +
-initfn 默认值（object_new）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-2machvirt_init-%E4%B8%AD%E6%89%B9%E9%87%8F%E8%B5%8B%E5%80%BC%E5%8C%85%E6%8B%AC%E7%83%AD%E6%8F%92%E6%8B%94%E7%9A%84-vcpu"><span class="toc-text">阶段
-2：machvirt_init 中批量赋值（包括热插拔的 vCPU）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-3lazy-realization%E7%83%AD%E6%8F%92%E6%8B%94%E9%A2%84%E7%95%99%E8%B7%AF%E5%BE%84"><span class="toc-text">阶段 3：Lazy
-Realization（热插拔预留路径）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-4%E7%83%AD%E6%8F%92%E6%8B%94%E6%97%B6-realizearmcpu-%E6%9C%80%E7%BB%88%E6%BF%80%E6%B4%BB"><span class="toc-text">阶段 4：热插拔时
-Realize（ARMCPU 最终激活）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%97%B6%E9%97%B4%E7%BA%BF%E6%80%BB%E7%BB%93"><span class="toc-text">完整时间线总结</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#vcpu-fd-%E4%B8%8E-armcpu-%E7%BB%93%E6%9E%84%E4%BD%93%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-text">vCPU fd 与 ARMCPU
-结构体的关系</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%BB%93%E8%AE%BA-1"><span class="toc-text">关键结论</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%83%AD%E6%8F%92%E6%8B%94%E6%97%B6-cpuobj-%E7%9A%84%E6%9D%A5%E6%BA%90%E4%BB%8E%E5%93%AA%E9%87%8C%E6%8B%BF%E7%9A%84"><span class="toc-text">🔴 热插拔时 cpuobj
-的来源：从哪里拿的？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#cpuobj-%E7%9A%84%E5%AD%98%E5%82%A8%E4%BD%8D%E7%BD%AE"><span class="toc-text">cpuobj 的存储位置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9D%A1%E7%83%AD%E6%8F%92%E8%A7%A6%E5%8F%91%E8%B7%AF%E5%BE%84"><span class="toc-text">3 条热插触发路径</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-aacpi-ged-%E7%83%AD%E6%8F%92%E6%8B%94%E4%B8%BB%E8%A6%81%E8%B7%AF%E5%BE%84"><span class="toc-text">路径 A：ACPI GED
-热插拔（主要路径）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-bqmp-device_add-%E5%91%BD%E4%BB%A4"><span class="toc-text">路径 B：QMP device_add
-命令</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-c-device-%E5%91%BD%E4%BB%A4%E8%A1%8C%E5%90%AF%E5%8A%A8%E6%97%B6%E8%AE%BE%E7%BD%AE"><span class="toc-text">路径 C：-device
-命令行（启动时设置）</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#cpuobj-%E5%AD%97%E6%AE%B5%E8%B5%8B%E5%80%BC%E6%97%B6%E9%97%B4%E7%BA%BF%E5%AE%8C%E6%95%B4%E6%B1%87%E6%80%BB"><span class="toc-text">cpuobj
-字段赋值时间线（完整汇总）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E5%85%B3%E7%B3%BB%E5%9B%BE"><span class="toc-text">核心数据结构关系图</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%BB%93%E8%AE%BA-2"><span class="toc-text">关键结论</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm_set_one_reg-%E8%B0%83%E7%94%A8%E6%97%B6%E6%9C%BA%E6%AF%8F%E6%AC%A1%E7%83%AD%E6%8F%92%E9%83%BD%E4%BC%9A%E6%89%A7%E8%A1%8C%E5%90%97"><span class="toc-text">🔴 KVM_SET_ONE_REG
-调用时机：每次热插都会执行吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#mmfr-%E7%AD%89-id-%E5%AF%84%E5%AD%98%E5%99%A8%E8%B0%81%E5%9C%A8%E9%85%8D%E8%B0%81%E5%9C%A8%E5%86%99"><span class="toc-text">MMFR 等 ID
-寄存器：谁在配？谁在写？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#qemu-%E4%BE%A7-kvm_set_one_reg-%E7%9A%84%E5%AE%9E%E9%99%85%E8%B0%83%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="toc-text">QEMU 侧 KVM_SET_ONE_REG
-的实际调用场景</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#write_kvmstate_to_list-%E5%90%8D%E5%AD%97%E8%AF%AF%E5%AF%BC"><span class="toc-text">write_kvmstate_to_list()
-— 名字误导</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%97%B6%E9%97%B4%E7%BA%BFmmfr-%E5%AF%84%E5%AD%98%E5%99%A8%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F"><span class="toc-text">完整时间线：MMFR
-寄存器生命周期</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%BB%93%E8%AE%BA-3"><span class="toc-text">关键结论</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9E%B6%E6%9E%84%E5%9B%BE%E8%A1%A8"><span class="toc-text">📐 架构图表</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#qemu-vm-%E5%90%AF%E5%8A%A8-%E5%AE%8C%E6%95%B4%E6%9E%B6%E6%9E%84%E6%B5%81%E7%A8%8B"><span class="toc-text">1. QEMU VM 启动 — 完整架构流程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#vcpu-fd-parkunpark-%E6%9C%BA%E5%88%B6%E8%AF%A6%E8%A7%A3"><span class="toc-text">2. vCPU fd Park&#x2F;Unpark
-机制详解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#mmfr-%E5%AF%84%E5%AD%98%E5%99%A8%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F-kvm_set_one_reg-%E8%B0%83%E7%94%A8%E6%97%B6%E6%9C%BA"><span class="toc-text">3. MMFR
-寄存器生命周期 — KVM_SET_ONE_REG 调用时机</span></a></li></ol></li></ol></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3949,9 +3937,9 @@ Realize（ARMCPU 最终激活）</span></a></li><li class="toc-item toc-level-3"
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3975,7 +3963,7 @@ Realize（ARMCPU 最终激活）</span></a></li><li class="toc-item toc-level-3"
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3985,7 +3973,7 @@ Realize（ARMCPU 最终激活）</span></a></li><li class="toc-item toc-level-3"
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

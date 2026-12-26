@@ -195,14 +195,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -497,6 +497,13 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80priority_queue"><span class="toc-text">一、priority_queue</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8C%E6%AF%94%E8%BE%83%E5%87%BD%E6%95%B0%E7%9A%84%E8%AE%BE%E8%AE%A1"><span class="toc-text">二、比较函数的设计</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A4%A7%E6%A0%B9%E5%A0%86less%E4%B8%8E%E5%B0%8F%E6%A0%B9%E5%A0%86greater"><span class="toc-text">2.1 大根堆less与小根堆greater</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%87%AA%E5%AE%9A%E4%B9%89%E6%AF%94%E8%BE%83%E5%87%BD%E6%95%B0"><span class="toc-text">2.2 自定义比较函数</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89%E7%9C%9F%E9%A2%98"><span class="toc-text">三、真题</span></a></li></ol>
+        </details>
+    
     <article class="article-entry">
         <h1 id="一priority_queue">一、priority_queue</h1>
 <p>C++中实现大/小顶堆的数据结构是<code>priority_queue</code>，其<strong>默认是大顶堆</strong>，如果要实现小顶堆，需要传入第三个参数<code>greater&lt;int&gt;</code>。</p>
@@ -691,25 +698,6 @@ K 个高频元素</a></p>
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80priority_queue"><span class="toc-text">一、priority_queue</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8C%E6%AF%94%E8%BE%83%E5%87%BD%E6%95%B0%E7%9A%84%E8%AE%BE%E8%AE%A1"><span class="toc-text">二、比较函数的设计</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A4%A7%E6%A0%B9%E5%A0%86less%E4%B8%8E%E5%B0%8F%E6%A0%B9%E5%A0%86greater"><span class="toc-text">2.1 大根堆less与小根堆greater</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%87%AA%E5%AE%9A%E4%B9%89%E6%AF%94%E8%BE%83%E5%87%BD%E6%95%B0"><span class="toc-text">2.2 自定义比较函数</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89%E7%9C%9F%E9%A2%98"><span class="toc-text">三、真题</span></a></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3001,9 +2989,9 @@ K 个高频元素</a></p>
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3027,7 +3015,7 @@ K 个高频元素</a></p>
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3037,7 +3025,7 @@ K 个高频元素</a></p>
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

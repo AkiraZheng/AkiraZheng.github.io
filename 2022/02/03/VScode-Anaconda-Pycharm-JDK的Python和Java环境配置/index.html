@@ -214,14 +214,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -536,6 +536,13 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80python%E9%83%A8%E5%88%86"><span class="toc-text">一、Python部分</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A6%96%E5%85%88%E5%AE%89%E8%A3%85anaconda"><span class="toc-text">1.1 首先安装Anaconda</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E8%A3%85vscode"><span class="toc-text">1.2 安装VScode</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#vscode%E4%B8%AD%E9%85%8D%E7%BD%AEpython%E7%8E%AF%E5%A2%83"><span class="toc-text">1.3 VScode中配置Python环境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#pycharm%E4%B8%AD%E9%85%8D%E7%BD%AEpython%E7%8E%AF%E5%A2%83"><span class="toc-text">1.4 Pycharm中配置Python环境</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8Cjava%E9%83%A8%E5%88%86"><span class="toc-text">二、Java部分</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E8%A3%85jdk"><span class="toc-text">2.1 安装JDK</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%85%8D%E7%BD%AEjava%E7%8E%AF%E5%A2%83"><span class="toc-text">2.2 配置Java环境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#vscode%E4%B8%AD%E9%85%8D%E7%BD%AEjava"><span class="toc-text">2.3 VScode中配置Java</span></a></li></ol></li></ol>
+        </details>
+    
     <article class="article-entry">
         <h1 id="一python部分">一、Python部分</h1>
 <h2 id="首先安装anaconda">1.1 首先安装Anaconda</h2>
@@ -777,25 +784,6 @@ environment</strong>，一路点OK即可</p>
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80python%E9%83%A8%E5%88%86"><span class="toc-text">一、Python部分</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A6%96%E5%85%88%E5%AE%89%E8%A3%85anaconda"><span class="toc-text">1.1 首先安装Anaconda</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E8%A3%85vscode"><span class="toc-text">1.2 安装VScode</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#vscode%E4%B8%AD%E9%85%8D%E7%BD%AEpython%E7%8E%AF%E5%A2%83"><span class="toc-text">1.3 VScode中配置Python环境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#pycharm%E4%B8%AD%E9%85%8D%E7%BD%AEpython%E7%8E%AF%E5%A2%83"><span class="toc-text">1.4 Pycharm中配置Python环境</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8Cjava%E9%83%A8%E5%88%86"><span class="toc-text">二、Java部分</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E8%A3%85jdk"><span class="toc-text">2.1 安装JDK</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%85%8D%E7%BD%AEjava%E7%8E%AF%E5%A2%83"><span class="toc-text">2.2 配置Java环境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#vscode%E4%B8%AD%E9%85%8D%E7%BD%AEjava"><span class="toc-text">2.3 VScode中配置Java</span></a></li></ol></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3087,9 +3075,9 @@ environment</strong>，一路点OK即可</p>
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3113,7 +3101,7 @@ environment</strong>，一路点OK即可</p>
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3123,7 +3111,7 @@ environment</strong>，一路点OK即可</p>
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

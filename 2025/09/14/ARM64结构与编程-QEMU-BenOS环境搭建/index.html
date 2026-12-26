@@ -200,14 +200,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -502,6 +502,13 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E5%AE%89%E8%A3%85qemu%E7%8E%AF%E5%A2%83"><span class="toc-text">一、安装QEMU环境</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8C%E4%BB%A3%E7%A0%81%E4%BB%93%E9%85%8D%E7%BD%AE"><span class="toc-text">二、代码仓配置</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89qemu%E8%BF%90%E8%A1%8Cbenos"><span class="toc-text">三、QEMU运行BenOS</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E8%A7%A3%E5%86%B3"><span class="toc-text">问题解决</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#mac-m4%E8%8A%AF%E7%89%87%E4%B8%8A%E8%B7%91%E4%B8%8D%E9%80%9A"><span class="toc-text">Mac M4芯片上跑不通</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%94%AF%E6%8C%81raspi3%E5%90%8E%E6%B1%87%E7%BC%96%E4%B8%ADifdef%E6%B2%A1%E6%9C%89%E7%94%9F%E6%95%88"><span class="toc-text">支持raspi3后汇编中ifdef没有生效</span></a></li></ol></li></ol>
+        </details>
+    
     <article class="article-entry">
         <blockquote>
 <p>项目仓库：<a target="_blank" rel="noopener" href="https://github.com/AkiraZheng/BenOS_ARM.git">https://github.com/AkiraZheng/BenOS_ARM.git</a></p>
@@ -721,25 +728,6 @@ uart 可能有问题，初步定位是使用的 pi3
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E5%AE%89%E8%A3%85qemu%E7%8E%AF%E5%A2%83"><span class="toc-text">一、安装QEMU环境</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8C%E4%BB%A3%E7%A0%81%E4%BB%93%E9%85%8D%E7%BD%AE"><span class="toc-text">二、代码仓配置</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89qemu%E8%BF%90%E8%A1%8Cbenos"><span class="toc-text">三、QEMU运行BenOS</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E8%A7%A3%E5%86%B3"><span class="toc-text">问题解决</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#mac-m4%E8%8A%AF%E7%89%87%E4%B8%8A%E8%B7%91%E4%B8%8D%E9%80%9A"><span class="toc-text">Mac M4芯片上跑不通</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%94%AF%E6%8C%81raspi3%E5%90%8E%E6%B1%87%E7%BC%96%E4%B8%ADifdef%E6%B2%A1%E6%9C%89%E7%94%9F%E6%95%88"><span class="toc-text">支持raspi3后汇编中ifdef没有生效</span></a></li></ol></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3031,9 +3019,9 @@ uart 可能有问题，初步定位是使用的 pi3
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3057,7 +3045,7 @@ uart 可能有问题，初步定位是使用的 pi3
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3067,7 +3055,7 @@ uart 可能有问题，初步定位是使用的 pi3
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

@@ -198,14 +198,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -508,6 +508,14 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E5%B0%8F%E7%BB%8F%E9%AA%8C"><span class="toc-text">一、小经验</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%84%E4%BB%B6%E5%A4%8D%E5%88%B6"><span class="toc-text">1.1 组件复制</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#tableview"><span class="toc-text">1.2 tableview</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#stacked%E7%9A%84%E5%B8%83%E5%B1%80%E4%BB%A5%E5%8F%8A%E8%87%AA%E9%80%82%E5%BA%94%E7%BC%A9%E6%94%BE"><span class="toc-text">1.3
+stacked的布局以及自适应缩放</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#sql"><span class="toc-text">1.4 sql</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#qt%E9%A9%B1%E5%8A%A8sql"><span class="toc-text">1.4.1 QT驱动sql</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%89%E8%A3%85navicat"><span class="toc-text">1.4.2 安装navicat</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#sql%E4%BA%8B%E5%8A%A1%E6%93%8D%E4%BD%9C-%E6%95%B0%E6%8D%AE%E5%9B%9E%E6%BB%9A"><span class="toc-text">1.4.3 sql事务操作-数据回滚</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#sqlite%E4%BD%BF%E7%94%A8"><span class="toc-text">1.4.4 sqlite使用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#qt%E9%A9%B1%E5%8A%A8sql%E5%87%BA%E7%8E%B0%E9%97%AE%E9%A2%98"><span class="toc-text">1.4.5 QT驱动sql出现问题</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E5%AE%9E%E7%8E%B0web%E7%95%8C%E9%9D%A2%E4%BA%A4%E4%BA%92"><span class="toc-text">1.5 QT实现web界面交互</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E5%88%A9%E7%94%A8sql%E7%9A%84%E7%94%A8%E6%88%B7%E7%99%BB%E5%BD%95%E7%95%8C%E9%9D%A2"><span class="toc-text">1.6 QT利用sql的用户登录界面</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E5%88%A9%E7%94%A8%E7%94%9F%E6%88%90pri%E6%96%87%E4%BB%B6"><span class="toc-text">1.7 QT利用生成pri文件</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8Cqt%E9%85%8D%E7%BD%AE"><span class="toc-text">二、QT配置</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E4%B8%AD%E9%85%8D%E7%BD%AEmsvc%E7%8E%AF%E5%A2%83"><span class="toc-text">2.1 QT中配置MSVC环境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E7%BB%84%E4%BB%B6%E6%B7%BB%E5%8A%A0"><span class="toc-text">2.2 QT组件添加</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89qt%E6%89%93%E5%8C%85exe%E5%8F%AF%E6%89%A7%E8%A1%8C%E6%96%87%E4%BB%B6"><span class="toc-text">三、QT打包EXE可执行文件</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9B%9Bqt%E4%BA%91%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%AD%E9%83%A8%E7%BD%B2websocket%E9%80%9A%E4%BF%A1"><span class="toc-text">四、QT云服务器中部署websocket通信</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%91%E6%9C%8D%E5%8A%A1%E5%99%A8%E9%85%8D%E7%BD%AE-%E9%80%89%E7%94%A8%E9%98%BF%E9%87%8C%E4%BA%91"><span class="toc-text">1. 云服务器配置-选用阿里云</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#sqlite%E5%8A%A0%E5%AF%86%E8%AE%BE%E7%BD%AE"><span class="toc-text">2. sqlite加密设置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#openssl%E9%85%8D%E7%BD%AE"><span class="toc-text">3. openssl配置</span></a></li></ol></li></ol>
+        </details>
+    
     <article class="article-entry">
         <h1 id="一小经验">一、小经验</h1>
 <h2 id="组件复制">1.1 组件复制</h2>
@@ -837,26 +845,6 @@ Creator运行得到的<code>.exe</code>文件复制到一个空文件夹中</li>
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E5%B0%8F%E7%BB%8F%E9%AA%8C"><span class="toc-text">一、小经验</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%84%E4%BB%B6%E5%A4%8D%E5%88%B6"><span class="toc-text">1.1 组件复制</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#tableview"><span class="toc-text">1.2 tableview</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#stacked%E7%9A%84%E5%B8%83%E5%B1%80%E4%BB%A5%E5%8F%8A%E8%87%AA%E9%80%82%E5%BA%94%E7%BC%A9%E6%94%BE"><span class="toc-text">1.3
-stacked的布局以及自适应缩放</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#sql"><span class="toc-text">1.4 sql</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#qt%E9%A9%B1%E5%8A%A8sql"><span class="toc-text">1.4.1 QT驱动sql</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%89%E8%A3%85navicat"><span class="toc-text">1.4.2 安装navicat</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#sql%E4%BA%8B%E5%8A%A1%E6%93%8D%E4%BD%9C-%E6%95%B0%E6%8D%AE%E5%9B%9E%E6%BB%9A"><span class="toc-text">1.4.3 sql事务操作-数据回滚</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#sqlite%E4%BD%BF%E7%94%A8"><span class="toc-text">1.4.4 sqlite使用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#qt%E9%A9%B1%E5%8A%A8sql%E5%87%BA%E7%8E%B0%E9%97%AE%E9%A2%98"><span class="toc-text">1.4.5 QT驱动sql出现问题</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E5%AE%9E%E7%8E%B0web%E7%95%8C%E9%9D%A2%E4%BA%A4%E4%BA%92"><span class="toc-text">1.5 QT实现web界面交互</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E5%88%A9%E7%94%A8sql%E7%9A%84%E7%94%A8%E6%88%B7%E7%99%BB%E5%BD%95%E7%95%8C%E9%9D%A2"><span class="toc-text">1.6 QT利用sql的用户登录界面</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E5%88%A9%E7%94%A8%E7%94%9F%E6%88%90pri%E6%96%87%E4%BB%B6"><span class="toc-text">1.7 QT利用生成pri文件</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8Cqt%E9%85%8D%E7%BD%AE"><span class="toc-text">二、QT配置</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E4%B8%AD%E9%85%8D%E7%BD%AEmsvc%E7%8E%AF%E5%A2%83"><span class="toc-text">2.1 QT中配置MSVC环境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qt%E7%BB%84%E4%BB%B6%E6%B7%BB%E5%8A%A0"><span class="toc-text">2.2 QT组件添加</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89qt%E6%89%93%E5%8C%85exe%E5%8F%AF%E6%89%A7%E8%A1%8C%E6%96%87%E4%BB%B6"><span class="toc-text">三、QT打包EXE可执行文件</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9B%9Bqt%E4%BA%91%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%AD%E9%83%A8%E7%BD%B2websocket%E9%80%9A%E4%BF%A1"><span class="toc-text">四、QT云服务器中部署websocket通信</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%91%E6%9C%8D%E5%8A%A1%E5%99%A8%E9%85%8D%E7%BD%AE-%E9%80%89%E7%94%A8%E9%98%BF%E9%87%8C%E4%BA%91"><span class="toc-text">1. 云服务器配置-选用阿里云</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#sqlite%E5%8A%A0%E5%AF%86%E8%AE%BE%E7%BD%AE"><span class="toc-text">2. sqlite加密设置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#openssl%E9%85%8D%E7%BD%AE"><span class="toc-text">3. openssl配置</span></a></li></ol></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3148,9 +3136,9 @@ stacked的布局以及自适应缩放</span></a></li><li class="toc-item toc-lev
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3174,7 +3162,7 @@ stacked的布局以及自适应缩放</span></a></li><li class="toc-item toc-lev
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3184,7 +3172,7 @@ stacked的布局以及自适应缩放</span></a></li><li class="toc-item toc-lev
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

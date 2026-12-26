@@ -198,14 +198,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -500,6 +500,14 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E4%B8%A4%E7%A7%8D%E6%97%A5%E5%BF%97%E7%B3%BB%E7%BB%9F%E7%B1%BB%E5%9E%8B"><span class="toc-text">一、两种日志系统类型</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%90%8C%E6%AD%A5%E6%97%A5%E5%BF%97%E7%B3%BB%E7%BB%9F"><span class="toc-text">1.1 同步日志系统</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%82%E6%AD%A5%E6%97%A5%E5%BF%97%E7%B3%BB%E7%BB%9F"><span class="toc-text">1.2 异步日志系统</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E5%8D%95%E4%BE%8B%E6%A8%A1%E5%BC%8F"><span class="toc-text">二、单例模式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E9%98%BB%E5%A1%9E%E9%98%9F%E5%88%97"><span class="toc-text">三、阻塞队列</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E6%97%A5%E5%BF%97%E8%AF%BB%E5%86%99%E7%9A%84%E5%9F%BA%E7%A1%80api"><span class="toc-text">四、日志读写的基础API</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#fputs%E5%87%BD%E6%95%B0"><span class="toc-text">4.1 fputs函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#fflush%E5%87%BD%E6%95%B0"><span class="toc-text">4.2 fflush函数</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E6%97%A5%E5%BF%97%E7%B1%BB%E5%AE%9E%E7%8E%B0%E5%90%8C%E6%AD%A5%E5%BC%82%E6%AD%A5"><span class="toc-text">五、日志类实现（同步+异步）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E7%B1%BB%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-text">5.1 日志类的初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E7%9A%84%E7%AD%89%E7%BA%A7"><span class="toc-text">5.2 日志的等级</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E7%9A%84%E5%86%99%E5%85%A5write_log%E5%87%BD%E6%95%B0"><span class="toc-text">5.3 日志的写入write_log函数</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%8F%AF%E5%8F%98%E5%8F%82%E6%95%B0%E7%9A%84%E6%A0%BC%E5%BC%8F%E5%8C%96%E8%A7%A3%E6%9E%90vsnprintf%E5%87%BD%E6%95%B0"><span class="toc-text">5.3.1
+可变参数的格式化解析vsnprintf函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E5%86%85%E5%AE%B9%E6%A0%BC%E5%BC%8F%E5%8C%96%E8%BE%93%E5%87%BA"><span class="toc-text">5.3.2 日志内容格式化输出</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E7%9A%84%E5%88%B7%E6%96%B0flush%E5%87%BD%E6%95%B0"><span class="toc-text">5.4 日志的刷新flush函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%82%E6%AD%A5%E6%97%A5%E5%BF%97%E4%B8%AD%E7%BA%BF%E7%A8%8B%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-text">5.5 异步日志中线程的实现</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E6%80%BB%E7%BB%93"><span class="toc-text">六、总结</span></a></li></ol>
+        </details>
+    
     <article class="article-entry">
         <h2 id="一两种日志系统类型">一、两种日志系统类型</h2>
 <h3 id="同步日志系统">1.1 同步日志系统</h3>
@@ -802,26 +810,6 @@
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E4%B8%A4%E7%A7%8D%E6%97%A5%E5%BF%97%E7%B3%BB%E7%BB%9F%E7%B1%BB%E5%9E%8B"><span class="toc-text">一、两种日志系统类型</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%90%8C%E6%AD%A5%E6%97%A5%E5%BF%97%E7%B3%BB%E7%BB%9F"><span class="toc-text">1.1 同步日志系统</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%82%E6%AD%A5%E6%97%A5%E5%BF%97%E7%B3%BB%E7%BB%9F"><span class="toc-text">1.2 异步日志系统</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E5%8D%95%E4%BE%8B%E6%A8%A1%E5%BC%8F"><span class="toc-text">二、单例模式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E9%98%BB%E5%A1%9E%E9%98%9F%E5%88%97"><span class="toc-text">三、阻塞队列</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E6%97%A5%E5%BF%97%E8%AF%BB%E5%86%99%E7%9A%84%E5%9F%BA%E7%A1%80api"><span class="toc-text">四、日志读写的基础API</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#fputs%E5%87%BD%E6%95%B0"><span class="toc-text">4.1 fputs函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#fflush%E5%87%BD%E6%95%B0"><span class="toc-text">4.2 fflush函数</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E6%97%A5%E5%BF%97%E7%B1%BB%E5%AE%9E%E7%8E%B0%E5%90%8C%E6%AD%A5%E5%BC%82%E6%AD%A5"><span class="toc-text">五、日志类实现（同步+异步）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E7%B1%BB%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-text">5.1 日志类的初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E7%9A%84%E7%AD%89%E7%BA%A7"><span class="toc-text">5.2 日志的等级</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E7%9A%84%E5%86%99%E5%85%A5write_log%E5%87%BD%E6%95%B0"><span class="toc-text">5.3 日志的写入write_log函数</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%8F%AF%E5%8F%98%E5%8F%82%E6%95%B0%E7%9A%84%E6%A0%BC%E5%BC%8F%E5%8C%96%E8%A7%A3%E6%9E%90vsnprintf%E5%87%BD%E6%95%B0"><span class="toc-text">5.3.1
-可变参数的格式化解析vsnprintf函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E5%86%85%E5%AE%B9%E6%A0%BC%E5%BC%8F%E5%8C%96%E8%BE%93%E5%87%BA"><span class="toc-text">5.3.2 日志内容格式化输出</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E7%9A%84%E5%88%B7%E6%96%B0flush%E5%87%BD%E6%95%B0"><span class="toc-text">5.4 日志的刷新flush函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%82%E6%AD%A5%E6%97%A5%E5%BF%97%E4%B8%AD%E7%BA%BF%E7%A8%8B%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-text">5.5 异步日志中线程的实现</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E6%80%BB%E7%BB%93"><span class="toc-text">六、总结</span></a></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3113,9 +3101,9 @@
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3139,7 +3127,7 @@
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3149,7 +3137,7 @@
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

@@ -210,14 +210,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -452,6 +452,43 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#arm64-bbml-%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90bbml0bbml3"><span class="toc-text">ARM64 BBML
+源码分析:BBML0~BBML3</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#section"><span class="toc-text"></span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80bbm-%E6%98%AF%E4%BB%80%E4%B9%88break-before-make-%E7%9A%84%E5%AD%97%E9%9D%A2%E4%B8%8E%E6%9C%AC%E8%B4%A8"><span class="toc-text">一、BBM 是什么:Break
+Before Make 的字面与本质</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AD%97%E9%9D%A2%E6%8B%86%E8%A7%A3"><span class="toc-text">1.1 字面拆解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#spec-%E5%AF%B9tlb-entry%E7%9A%84%E5%AE%9A%E4%B9%89%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%A4%E4%B8%AA%E5%AF%B9%E8%B1%A1%E7%BC%BA%E4%B8%80%E4%B8%8D%E5%8F%AF"><span class="toc-text">1.2 Spec 对&quot;TLB
+entry&quot;的定义(为什么两个对象缺一不可)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%93%AA%E4%BA%9B-pte-%E4%BF%AE%E6%94%B9%E4%BC%9A%E8%A7%A6%E5%8F%91-bbm%E6%A6%82%E8%A7%88"><span class="toc-text">1.3 哪些 PTE 修改会触发
+BBM(概览)</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E9%A2%84%E5%A4%87%E7%9F%A5%E8%AF%86"><span class="toc-text">二、预备知识</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#oa-%E6%98%AF%E4%BB%80%E4%B9%88output-address"><span class="toc-text">2.1 OA 是什么:Output Address</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8F%8F%E8%BF%B0%E7%AC%A6%E6%A0%BC%E5%BC%8Ftable-block-page"><span class="toc-text">2.2 描述符格式:Table &#x2F; Block &#x2F;
+Page</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#tlb-entry-%E7%9A%84%E7%BB%93%E6%9E%84%E9%94%AE-%E5%80%BC-%E5%B1%9E%E6%80%A7"><span class="toc-text">2.3 TLB entry 的结构:键 &#x2F; 值 &#x2F;
+属性</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BF%BB%E8%AF%91%E8%B7%AF%E5%BE%84%E4%BB%BB%E4%BD%95%E8%AE%BF%E9%97%AE%E9%83%BD%E5%85%88%E6%9F%A5-tlb"><span class="toc-text">2.4 翻译路径:任何访问都先查 TLB</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#dsb-%E4%B8%8E-isb-%E7%AE%80%E8%BF%B0"><span class="toc-text">2.5 DSB 与 ISB 简述</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89arm%E7%9A%84-bbm-%E8%A7%84%E5%88%99%E6%9C%AC%E6%96%87-spec-%E5%BC%95%E7%94%A8%E5%9D%87%E5%87%BA%E8%87%AA-ddi-0487m.b"><span class="toc-text">三、ARM的 BBM
+规则(本文 spec 引用均出自 DDI 0487M.b)</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%93%AA%E4%BA%9B%E4%BF%AE%E6%94%B9%E5%BF%85%E9%A1%BB-bbmrwhzws"><span class="toc-text">3.1 哪些修改必须 BBM:RWHZWS</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%87%E5%87%86%E5%BA%8F%E5%88%97rddmvt-%E5%85%AD%E6%AD%A5-bbml0-%E7%BA%AF%E8%BD%AF%E4%BB%B6%E8%B7%AF%E5%BE%84"><span class="toc-text">3.2 标准序列:RDDMVT 六步
+—— BBML0 纯软件路径</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BF%9D%E5%8F%8D%E5%90%8E%E6%9E%9Cmulti-match-%E4%B9%8B%E5%90%8E%E4%BC%9A%E5%8F%91%E7%94%9F%E4%BB%80%E4%B9%88"><span class="toc-text">3.3 违反后果:multi-match
+之后会发生什么</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9Bbbml0-bbml1-bbml2-bbml3%E5%9B%9B%E7%BA%A7%E5%AE%9E%E7%8E%B0"><span class="toc-text">四、BBML0 &#x2F; BBML1 &#x2F; BBML2 &#x2F;
+BBML3:四级实现</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A3%80%E6%B5%8Bid_aa64mmfr2_el1.bbm"><span class="toc-text">4.1 检测:ID_AA64MMFR2_EL1.BBM</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#bbml0%E5%85%AD%E6%AD%A5%E7%BA%AF%E8%BD%AF%E4%BB%B6%E5%BA%8F%E5%88%97"><span class="toc-text">4.2 BBML0:六步纯软件序列</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#bbml1nt-%E4%BD%8D%E6%96%B9%E6%A1%88"><span class="toc-text">4.3 BBML1:nT 位方案</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#bbml2%E7%A1%AC%E4%BB%B6%E5%AE%B9%E5%BF%8D-multi-hit"><span class="toc-text">4.4 BBML2:硬件容忍 multi-hit</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#bbml3bbml2-%E6%B0%B8%E4%B8%8D-abort-%E7%9A%84%E6%9E%B6%E6%9E%84%E5%8C%96"><span class="toc-text">4.5 BBML3:BBML2 + 永不 abort
+的架构化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E8%AF%AF%E8%A7%A3%E7%BA%A0%E9%94%99%E8%A1%A8"><span class="toc-text">4.6 常见误解纠错表</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9C%BA%E6%99%AF-bbml-%E7%BA%A7%E5%88%AB%E6%94%AF%E6%8C%81%E7%9F%A9%E9%98%B5%E9%80%9F%E6%9F%A5"><span class="toc-text">4.7 场景 × BBML
+级别支持矩阵(速查)</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E6%A1%88%E4%BE%8B%E4%B8%80kvm-stage2-%E6%8B%86%E5%A4%A7%E9%A1%B5-bbml0-%E7%BA%AF%E8%BD%AF%E4%BB%B6%E6%96%B9%E6%A1%88"><span class="toc-text">五、案例一:KVM
+Stage2 拆大页 —— BBML0 纯软件方案</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A6%E5%8F%91%E5%9C%BA%E6%99%AF"><span class="toc-text">5.1 触发场景</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#walker-%E5%9B%9E%E8%B0%83%E6%9C%BA%E5%88%B6%E6%A1%86%E6%9E%B6%E4%B8%8E%E4%B8%9A%E5%8A%A1%E5%88%86%E5%B1%82"><span class="toc-text">5.2 walker
+回调机制:框架与业务分层</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#stage2_split_walker%E4%B8%89%E6%AD%A5%E7%AD%96%E7%95%A5"><span class="toc-text">5.3
+stage2_split_walker:三步策略</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#stage2_try_break_pte-rddmvt-%E5%85%AD%E6%AD%A5%E6%98%A0%E5%B0%84"><span class="toc-text">5.4 stage2_try_break_pte ↔︎
+RDDMVT 六步映射</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kvm_tlb_flush_vmid_ipatlbi-%E7%9A%84%E7%A1%AC%E4%BB%B6%E7%BB%86%E8%8A%82"><span class="toc-text">5.5
+__kvm_tlb_flush_vmid_ipa:TLBI 的硬件细节</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#skip_bbm_tlbi-%E7%9A%84%E7%9C%9F%E5%AE%9E%E8%AF%AD%E4%B9%89-bbml2"><span class="toc-text">5.6 SKIP_BBM_TLBI 的真实语义(≠
+BBML2)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kvm-bbml3rfc-%E9%A2%84%E8%A7%88%E6%9C%AA%E5%90%88%E5%85%A5%E4%B8%BB%E7%BA%BF"><span class="toc-text">5.7 KVM BBML3(RFC
+预览,未合入主线)</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%97%A8%E6%8E%A7%E4%B8%89%E4%B8%AA%E6%9D%A1%E4%BB%B6%E5%90%8C%E6%97%B6%E6%BB%A1%E8%B6%B3"><span class="toc-text">门控:三个条件同时满足</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%96%B0%E5%BA%8F%E5%88%97make-first-tlbi-%E5%90%8E%E7%BD%AE"><span class="toc-text">新序列:Make-first + TLBI 后置</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E8%B7%AF%E5%BE%84"><span class="toc-text">代码路径</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%ADbbml1-bbml2-bbml3-%E7%9A%84%E4%BB%A3%E7%A0%81%E5%AE%9E%E7%8E%B0%E4%B8%8E%E4%BD%BF%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="toc-text">六、BBML1 &#x2F; BBML2 &#x2F;
+BBML3 的代码实现与使用场景</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#bbml1%E8%A2%AB%E8%B7%B3%E8%BF%87%E7%9A%84%E4%B8%80%E7%BA%A7%E6%97%A0%E5%86%85%E6%A0%B8%E5%AE%9E%E7%8E%B0"><span class="toc-text">6.1
+BBML1：被跳过的一级(无内核实现)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#bbml2smmu-%E4%BE%A7%E6%A3%80%E6%B5%8B-sva-%E9%97%A8%E6%8E%A7"><span class="toc-text">6.2 BBML2：SMMU 侧检测 + SVA
+门控</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#bbml3cpu-%E4%BE%A7%E6%A3%80%E6%B5%8B-%E4%BA%94%E4%B8%AA%E4%BD%BF%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="toc-text">6.3 BBML3：CPU 侧检测 +
+五个使用场景</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%A3%80%E6%B5%8Bcpu_supports_bbml3"><span class="toc-text">6.3.1 检测:cpu_supports_bbml3()</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BD%BF%E7%94%A8%E5%9C%BA%E6%99%AF%E2%91%A0contpte_convertmthp-contiguous-pte-%E6%8A%98%E5%8F%A0%E5%B1%95%E5%BC%80"><span class="toc-text">6.3.2
+使用场景①:contpte_convert()——mTHP contiguous PTE 折叠&#x2F;展开</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BD%BF%E7%94%A8%E5%9C%BA%E6%99%AF%E2%91%A1force_pte_mapping%E7%BA%BF%E6%80%A7%E6%98%A0%E5%B0%84%E4%BF%9D%E7%95%99-block"><span class="toc-text">6.3.3
+使用场景②:force_pte_mapping()——线性映射保留 block</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BD%BF%E7%94%A8%E5%9C%BA%E6%99%AF%E2%91%A2kfence-pool-%E5%88%9D%E5%A7%8B%E5%8C%96larger-entries-may-safely-linger"><span class="toc-text">6.3.4
+使用场景③:KFENCE pool 初始化——&quot;larger entries may safely linger&quot;</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BD%BF%E7%94%A8%E5%9C%BA%E6%99%AF%E2%91%A3kpti-%E6%B7%B7%E5%90%88-cpu-%E6%8B%93%E6%89%91idmap_kpti_bbml3_flag-%E6%8F%A1%E6%89%8B"><span class="toc-text">6.3.5
+使用场景④:KPTI 混合 CPU 拓扑——idmap_kpti_bbml3_flag 握手</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BD%BF%E7%94%A8%E5%9C%BA%E6%99%AF%E2%91%A4kvm-%E9%9A%90%E8%97%8F-bbm-%E5%AD%97%E6%AE%B5%E4%B8%8D%E5%90%91-guest-%E6%9A%B4%E9%9C%B2"><span class="toc-text">6.3.6 使用场景⑤:KVM
+隐藏 BBM 字段——不向 Guest 暴露</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%BC%94%E8%BF%9B%E6%97%B6%E9%97%B4%E7%BA%BFcommit-%E9%93%BE"><span class="toc-text">6.4 演进时间线(commit 链)</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E6%80%BB%E7%BB%93"><span class="toc-text">七、总结</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E7%BA%A7%E5%AE%9E%E7%8E%B0%E6%96%B9%E6%A1%88%E5%AF%B9%E7%85%A7"><span class="toc-text">7.1 四级实现方案对照</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%A4%E4%B8%AA%E4%BB%A3%E7%A0%81%E6%A1%88%E4%BE%8B%E7%9A%84%E5%AF%B9%E6%AF%94"><span class="toc-text">7.2 两个代码案例的对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%86%B3%E7%AD%96%E6%A0%91"><span class="toc-text">7.3 决策树</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E7%BB%93%E8%AE%BA"><span class="toc-text">7.4 核心结论</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%99%84%E5%BD%95aarm-armddi-0487m.b%E8%A7%84%E5%88%99%E7%B4%A2%E5%BC%95"><span class="toc-text">附录A:ARM ARM(DDI
+0487M.b)规则索引</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%99%84%E5%BD%95bsmmu-specihi-0070h.a%E5%BC%95%E7%94%A8%E7%B4%A2%E5%BC%95"><span class="toc-text">附录B:SMMU spec(IHI
+0070H.a)引用索引</span></a></li></ol></li></ol>
+        </details>
+    
     <article class="article-entry">
         <h1 id="arm64-bbml-源码分析bbml0bbml3">ARM64 BBML
 源码分析:BBML0~BBML3</h1>
@@ -3395,8 +3432,6 @@ common break-before-make Level must be used when updating the table."
 </footer>
 
         </div>
-        <!-- toc -->
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -5688,9 +5723,9 @@ common break-before-make Level must be used when updating the table."
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -5714,7 +5749,7 @@ common break-before-make Level must be used when updating the table."
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         

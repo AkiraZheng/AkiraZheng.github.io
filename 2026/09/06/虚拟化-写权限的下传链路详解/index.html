@@ -200,14 +200,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227c" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227c" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227c" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227c" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227c" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -502,6 +502,19 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
+    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
+    
+        <details class="toc-inline">
+            <summary class="toc-inline-summary">目录</summary>
+            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%A4%E4%B8%AA%E5%90%8D%E5%AD%97prot_w-%E4%B8%8E-prot_rw"><span class="toc-text">1. 两个名字：PROT_W 与 PROT_RW</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8B%E5%AE%9E%E6%BA%90%E2%91%A0host-vma%E5%86%99%E6%9D%83%E9%99%90%E7%9A%84%E5%8E%9F%E5%A7%8B%E6%BA%90%E5%A4%B4"><span class="toc-text">2. 事实源①：host
+VMA，写权限的原始源头</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8B%E5%AE%9E%E6%BA%90%E2%91%A1memslot%E6%B3%A8%E5%86%8C%E6%97%B6%E4%B8%8D%E5%AD%98%E5%8F%AF%E5%86%99"><span class="toc-text">3.
+事实源②：memslot，注册时不存可写</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#fault-%E6%97%B6%E5%88%BB%E4%B8%A4%E5%B1%82%E4%BA%8B%E5%AE%9E%E6%BA%90%E7%8E%B0%E7%AE%97%E6%88%90%E6%9E%9A%E4%B8%BE"><span class="toc-text">4. fault
+时刻：两层事实源现算成枚举</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%90%BD%E8%BF%9B-pte%E7%BC%96%E7%A0%81%E5%99%A8%E4%B8%8E%E4%B8%A4%E6%9D%A1%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84"><span class="toc-text">5. 落进
+PTE：编码器与两条写入路径</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%90%84%E5%B1%82%E5%86%99%E4%BD%8D%E5%BD%A2%E6%80%81%E5%AF%B9%E7%85%A7"><span class="toc-text">6. 各层写位形态对照</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#prot_rw-%E7%9A%84%E5%BD%92%E5%AE%BFhyp-stage-1-%E4%B8%8E-pkvm"><span class="toc-text">7. PROT_RW 的归宿：hyp
+stage-1 与 pKVM</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#vhe-%E4%B8%8E-nvhe%E4%B8%BA%E4%BB%80%E4%B9%88%E6%97%A5%E5%B8%B8%E7%9C%8B%E4%B8%8D%E5%88%B0-hyp-stage-1"><span class="toc-text">8. VHE 与
+nVHE：为什么日常看不到 hyp stage-1</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%80%BB%E7%BB%93%E6%8A%95%E5%BD%B1%E4%B8%8E%E5%85%9C%E5%BA%95"><span class="toc-text">9. 总结：投影与兜底</span></a></li></ol>
+        </details>
+    
     <article class="article-entry">
         <p>同一个可写属性，在虚拟化栈的每一层长得都不一样：</p>
 <ul>
@@ -1038,31 +1051,6 @@ RW，relax 放权恢复（拉锯全周期见前篇第 8 节）。反向也成立
 </footer>
 
         </div>
-        <!-- toc -->
-        
-            <div class="toc-wrapper toc-wrapper-loding" style=
-
-
-
-
-
-
-
-    top:50vh;
-
->
-                <div class="toc-catalog">
-                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
-                </div>
-                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%A4%E4%B8%AA%E5%90%8D%E5%AD%97prot_w-%E4%B8%8E-prot_rw"><span class="toc-text">1. 两个名字：PROT_W 与 PROT_RW</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8B%E5%AE%9E%E6%BA%90%E2%91%A0host-vma%E5%86%99%E6%9D%83%E9%99%90%E7%9A%84%E5%8E%9F%E5%A7%8B%E6%BA%90%E5%A4%B4"><span class="toc-text">2. 事实源①：host
-VMA，写权限的原始源头</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8B%E5%AE%9E%E6%BA%90%E2%91%A1memslot%E6%B3%A8%E5%86%8C%E6%97%B6%E4%B8%8D%E5%AD%98%E5%8F%AF%E5%86%99"><span class="toc-text">3.
-事实源②：memslot，注册时不存可写</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#fault-%E6%97%B6%E5%88%BB%E4%B8%A4%E5%B1%82%E4%BA%8B%E5%AE%9E%E6%BA%90%E7%8E%B0%E7%AE%97%E6%88%90%E6%9E%9A%E4%B8%BE"><span class="toc-text">4. fault
-时刻：两层事实源现算成枚举</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%90%BD%E8%BF%9B-pte%E7%BC%96%E7%A0%81%E5%99%A8%E4%B8%8E%E4%B8%A4%E6%9D%A1%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84"><span class="toc-text">5. 落进
-PTE：编码器与两条写入路径</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%90%84%E5%B1%82%E5%86%99%E4%BD%8D%E5%BD%A2%E6%80%81%E5%AF%B9%E7%85%A7"><span class="toc-text">6. 各层写位形态对照</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#prot_rw-%E7%9A%84%E5%BD%92%E5%AE%BFhyp-stage-1-%E4%B8%8E-pkvm"><span class="toc-text">7. PROT_RW 的归宿：hyp
-stage-1 与 pKVM</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#vhe-%E4%B8%8E-nvhe%E4%B8%BA%E4%BB%80%E4%B9%88%E6%97%A5%E5%B8%B8%E7%9C%8B%E4%B8%8D%E5%88%B0-hyp-stage-1"><span class="toc-text">8. VHE 与
-nVHE：为什么日常看不到 hyp stage-1</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%80%BB%E7%BB%93%E6%8A%95%E5%BD%B1%E4%B8%8E%E5%85%9C%E5%BA%95"><span class="toc-text">9. 总结：投影与兜底</span></a></li></ol>
-            </div>
-        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3354,9 +3342,9 @@ nVHE：为什么日常看不到 hyp stage-1</span></a></li><li class="toc-item t
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227c"></script>
+        <script src="/scripts/main.js?v=20261227d"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227c"></script>
+        <script src="/scripts/dark.js?v=20261227d"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3380,7 +3368,7 @@ nVHE：为什么日常看不到 hyp stage-1</span></a></li><li class="toc-item t
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227c" defer></script>
+            <script src="/scripts/search.js?v=20261227d" defer></script>
         
         <!-- busuanzi -->
         
@@ -3390,7 +3378,7 @@ nVHE：为什么日常看不到 hyp stage-1</span></a></li><li class="toc-item t
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227c" async></script>
+            <script src="/scripts/share.js?v=20261227d" async></script>
         
         <!-- mermaid -->
         

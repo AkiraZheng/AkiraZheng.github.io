@@ -13,3 +13,13 @@
 .article-entry pre.mermaid,.abstract-content pre.mermaid{background:#f8f8f8;color:#333;padding:.75rem;border-radius:.5rem;text-shadow:none;line-height:normal}
 .article-entry pre.mermaid code,.article-entry pre.mermaid svg,.abstract-content pre.mermaid code,.abstract-content pre.mermaid svg{background:none;color:inherit}
 .article-entry pre.mermaid svg,.abstract-content pre.mermaid svg{max-width:100%;height:auto}
+
+/* inline toc above the article */
+.toc-inline{background-color:#fdfdfd;border-radius:.5rem;margin-bottom:1rem;padding:.5rem 1.5rem}
+.toc-inline .toc-inline-summary{cursor:pointer;user-select:none;font:bolder 1.1rem 'Oswald-Regular',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,'PingFang SC','Hiragino Sans GB',STHeiti,'Microsoft YaHei',sans-serif;color:#999}
+.toc-inline .toc-inline-summary:hover{color:#f75357}
+.toc-inline .toc{max-height:none;overflow:visible}
+.toc-inline .toc-child{padding-left:1rem}
+.toc-inline ol{margin:.25rem 0;padding-left:1rem}
+.toc-inline a{color:#666}
+.toc-inline a:hover{color:#f75357!important}
