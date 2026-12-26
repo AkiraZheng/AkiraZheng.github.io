@@ -26,10 +26,22 @@
 <meta property="og:site_name" content="Hexo">
 <meta property="og:description" content="核心问题：guest RAM 被谁写、哪一层能观察到这次写入、观察结果如何进入快照。 核心结论（TL;DR）：  KVM dirty log 不是 guest RAM 的完整脏集；它只直接覆盖 vCPU 经 Stage-2 写入的页面。 VMM 设备模拟代码写 guest RAM，必须依赖 VMM 自己的 AtomicBitmap 补标。 HDBSS 优化的是 vCPU 的 Stage-2 标脏">
 <meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/SoWkIImgAStDuSf9JIjHACbNACfCpoXHICaiIaqkoSpFuof8JCvEJ4zLK78lJIqkKNWwPyFJkGtFL-vwENsBaa8rbu92NduAK3OTB1lcgAIGMApW7kO8b_0CW8W1QQvQX6bXlhuAB_RFVhwY6vU97b33W3HG8rGim34cBoCVQDFppfNF9xIzNBWLeWPeE4J5YtNxdYvfLt3nXMW6qbn0roZewjg1NA1WfG1nQ709q1MwXk_tT43uG8DUB5pnVayd5qWLIBK7MBLtc2zKhH5GBOZtVFUMPrrBdizgGMZn24FM0dOUmdo4Hn4QWAv2qk3fx-iRgg2l40oak1nIyrA0qG40">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/RLHRJnfH47xdLqnyqZIcaTJNHhmqRIg9aTGd4xCk2oLbTydkWSGt6xcg20a6MxKYZHfZ3VGIY16XVuPpM9xu2vrpbeMbyM7FpfoP-MQ_kUo2III3nDMeX-Wn83fiwuJeAWGZXYAJYAvv-5lImb45fcZwAqrTis_NxB4u1P89fY6xxOcbjG-0Ji8cn-9ksuRV3rQjGwyoxBRA3YgEMq9L9r9SbVjxjx3izus0Wghazc2N6IjPOBa3LciCdhAzur_zLBxNhdKVZjX5arqaQVeFhPqEdd8YcXYI_CaT7vW3UlYN5lFzQeFbVh12mKRSrAnw2s9IM56b6FHEax3ctthpRdK5kksypNPEqYOBWbYc7YApM2so0y_XR4V8_3oy03cgICQMeOJCwLSpGpGpE87b7G8CdaxVR_Z1nepgOPXswZg3GBoEFknGH5wC49vXcjzmuwRsTdan403sfGuZCEJHgzvtMqswVzdVhTYPlHCLRvTeBWz8vUKuhB_NPkTtraswTrOMCPekwuc9iCu9pVwaXJexRjBSRyp3myxImZkk_JSvx307fYR5p8yw0R8JKy3gb6ZcKNZhSUBsZMYoeQYAHgGebWAPMPaxC1IJw8O2tHQVFyn6KxSuA3ndjR6fTH_o_VDTw-OpBAsk-DO5BEAuOSUD6g5s7_RPVTKE6ICxcEZ3oXai7SiMwNw55e_SAN3qdXqZTj8SVOmpWvED3iMZGs8s1mZ7aHoi-_o21wjSM_Nlm-wrIkpY_7bw7CQ32mYpiw_5iZaotoX7vhk3DY7Rcu1MboPEeG-7sts1d-rIlHu44w8z2tQ0kB3RpGFSgjUbY5FelDdu29bto94ncICAPWkA5iJVqZy0">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/SoWkIImgAStDuG8pk3BJ53IUxEXwigFXoUwzJ_UlVjww_CN-6K_dh7Y_PxwcGab6Qfw2nhCPwpMv51IiYlFJIdHJCejAAcFodknUYgRjoOvTJtTDjUPApIbELT1uEc4PI0_8-ABKufByebI5brFdF6tkVzOnxKNxggVRDpwVrVAqhVNfsXbFUxVZiX9eQMPUSb5gRcfUIM8Es5O5LEDWjYeeeDWBr9XMcWFKyMpQXgUxTprVkUlPjFOdkxU15UQbPAPnGKYWKGLS3a0sC4G0">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/LO_F2e906CJl-nJVKK_Tw-A3T15RIzZMqFK9-cC5KPT4GkXKM13L9MCLUXa_hPElqDAjsmpyXfanV65w8XWoyXF4iK7pg2zSZy9dc-1u_Nx5cAHDiU_offY_mpDcztetmTaKBp6kCcW1RgwuJEj3XDEvifOfJERs0VSImrbJB7GG0yf1g-AhJW3Q3hSyEgHSOLrUvWVuRooV4kMsGoZpAMYuEVv2Ti0KNKKtp6LzabKKblb3GRpds6gyEoA6qkh95m00">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/LL9BIm9H5DxFhpYqbw9bK2IXewWqzD2bJ3gMf3E3ZaBRy37I36gOb44Fo5f4AaJYg_eluHd7bN-XusY6ctlWdkzrphtRIOLFAAbuZ96fHaDHcHSLM3bE2Ka5qZlSuGhmIM2Nknw_3_OL_bYmhKE4JyKK2-HP1fr8fE3pmIhuwUGE71R8nR1Wsm8FR03cRi3DsIS3pNnvnc9vMPBnJ74kmXbQ0Ln-EmpxTQ8OcIBUVc6nEdxyc0nKzf0Z0UmyWtFNwmq6zjm7ZicWmBZ-s3jIO3AeePeRPtNKlh6aMqGDdtHKsqOrF-otwGPpMMnq_scK5unATzZf6LeUI-K55RljqMS3YqtAGlwHQ4om7V6XKo4CFxbBu4L9F8jBgUGyn7nMyxk2jtTcixxG6TKo84V4sPZMElgzqUl5J7Yn2kFw0LkPAOXGx488hFUXASPvtMnU4GEpTKQK506aj92OhUtj2TK-o2GKvsKOTjx8deo1ymMTRgzZSutuysvm6XjGVoTxy-KSc_UejfXjGGpJp_W5">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/NP5FIm916CRl-obUF5Mmz8Uy18L5GL0BGTOb8gQShOLrbTanw2Q8ffb9K4AO1wDiwL0Uh5Oo_38xw-p9hz2ux4fuUtWVVlCyxpinao92CqbT4e9YYAoI94v409dWgt2yhX5wuOzz5Out4Jd79lMDG4i-1ql0yfQNis0dlW5cIgLoOWGkpu5ZttcN5RVMPeK7fzzmhvx7YABiWP6YcgfX0hnL6DHhxdt7iTzulpwmokonpHfPVfrZzSwOsTfNmBNpxaqf2Dobw1JB2-0rFtdJyfhTOQ-OCP8eFUoLMFUB5RyXlhqc-Ni8VgBVl7GmSmYol09Xm8cE4JaYM3Md5gU3s94VFY1olCQJM8RbN_XhYrLlnnLcuInbKX0Ug2YZqo1qH0VN4Zp_-67L6gG58ah2iKOX6fL2_tyJnouxTfR_lazqYc4Z8Rxm3m00">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/TPBFIiD04CRlUOgXzo3u0D94Q8KOMr8ClMxZMaAJR6cs1H5lQYqM5F7WFv125G_IGi625dqQDwrluUxq48DwM9ZT_StCzyrkFkQanTjXe77M1CwWnZXd8UpuBUfndqLQatWDKgUGwwoNjq4SNukZXnpiQm2A854za7VrDeqv9Ftkvsme4N0CEmSaXc8MirmRAbnMqrTXbxG3Zb3XDnJIC0uOLpBu7jHy7f8cifOfuIBe-Xgc5J2IXmUfJjUsOJ7w4CDkyZH8Jk__aToHfNscHvJ32dHYvZN0gM8Ff_edMGiQi1ZFvhTNI9cRLXPJlfTpaEvXVdC86ww1g6jdIQNGa5FsFJDrvYfdJXKDOO9ia6xaJ31MJdzKIlgzhy7BV78XtXwXv80uFn6lKwnNSimCUVUyU1-9it5oEHMzYPAt76vCbwzGsJBAccLY6vNhfg5S62EIfz6E_2_V">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/TP7FIiD048VlUOgXzxw01sa2BNe8j4MArssogKlC7vDDpuAsLYXKGOfLqHwg9sbpa49jnPTna_JKLt1QeqJ1qyBiz_jsPhRWS-Bnm3gKN3oPnbnYSyWr0kfpQ38iENcRSZ0yn-RKrdD0V2WL_wEF0XhG3LFvZTHKDQkh4ytyjYb_R0SEoZXnDvTxSbag5I6_3HNOWgXtyV4wWke-r0F3e1uMUibx63y_hHQTtRAyMfoBsHHCffaI9jSnfRZENKr59upVBkFvdUYs9EN7c4pcejVFQBeYR0Eg8BeUYl0KOx1JazF4HkPHeZS1CJI9za2q7k5h0LLPpN9YCXFZ--KWXPBkYRXzYOPdoJW4cJiMqnJ6BU9ckeaGw8SG-5G7ZzaDm6cMnpVnG_g4LC2buMTz0W00">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/RL9TIm9157sVNp7uM4ZlFOIoMO594cKF4J6vIopicEoEGcyIM5f9lXXPH0I9KFWHI2Xi-MTsrlN9lz3Cx8uV5Ep3kVUSSpdtpaOiWaoImmPWW6WmjAwRv3m4aGK5akqjPEOrYsYgeAQLf9DQHjKpfu8CiAGEJ9reEt511NY1sa2wCIDv9Md5q90fA85aEshY88P0qtOwdSCv0ycCSpKuN3g2uV2Qln9SXNabkGzNO2gHWFIoJeiDu3DSCzsDwJPZUp2UIi0JdM2KXSjGDP6U4Jw_1MPgxWrMPqxtyOAs7eHI5QEPtfhOfQolECvZFB7BG1guEJWECzFXnwZOT6jTjzBsyxcbAhr--Ildv_hNGDy-lLu3p4IByPpXywXMXq6QYNth_3oDhofUfmPa36uGTsToPJiMtPsx15jaNAXwtssed66i4xwAh-KkyIpCnGQwzrrg5sZpnkcphy0S2_FdteZfHxsErtxrEYrdKAPtxxHQeeCldgrVyHE02ClB_jLV">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/LP5FIm9168VlyobUF2VTEuIffB48WgZdCMTpO7TTPcOjRrtQ_j2MHHqwU4YiBYKI54iXVPVOsNQ_HUEw8fu6Vh_dVTuN9iS5Pi8n3MIhb-vJ6ri2CWSEuG9wXMez0vX3QRqj5_Er6dGmQnzYHXAYt5n7RCAoyt5Oi2r7rmbBo7nzTntL6fMaq509ijlA15iWtGTe5Y1-_8Y78wIYPQ72N_SMciKqL3QLHfEfdDr3cpBH1s89raTMLn3ezWY3qaPAoS7Lt_URKikJfy3tfEi5_fSSN0R-SJIRnAUU77lHoxEylb5Cy3CCByQWOySGYyCqfMXKW1nHWRJLRjrmU0Ss8RpxbEVloNPAE9gNsNHghxgZWDLryrvRAgFPQ-YDvDaKJ69oeojIi4M5YMsK8rPRVSy_">
+<meta property="og:image" content="http://www.plantuml.com/plantuml/svg/NP91Rz9W683l_8etywA7uYYn1m_B2dIHm0efi6N6f2bGkiQkRTgok1WJY64h6mCENfmSdBf8Z54l1k9O-37oVS29l-1NFes1s_STdYVl--JTTZt5yQf7HiYpRF0iA5gUPnr1MNVKagTRPiXMIiyLJOMDUBMeGbQ2Uv7eOkHdqYc62tE0spUeyt4nQcw0ua8cdO2N8O00LapD8DZqJH_x0rohu_O7_FC2Iegj57L3zqxWqIRxpBoVsjkLutnMvgLT-Sc-d4XA-GCvb-VpWfoN-7Zg0JL7LhNpsjLiV0O1B8XyB2q43i3D2tJUdupUeyOD5AkLYkg0vPHLXphOLGSQD-RNjwZNX-DujW38VuTkVw5k-tUjFXjtPzSjrBn4tUza0uf72Pw90CDiKLM6fUzewDN_J9FXEHuEuPW3M_5AX-2gZgwwf1YxoN9CX6LOxbyjKTXVhpM_wWGx1Vr98CFIDDtKO7RsXQn5Ha7r7YNNQgmqJCHoEJbMsDaH93cNV2h0l74vlVk6Fdr6FpeKNmjXgmwpJF0t6MurvxqQyay92G-1pAE-q3se65Nta0g2529DiPI9D8KOf0YE81pUMgxt62P3qh0rRVguzvMuw1SAV3Qv6BN8R_Rw3Wy6wFHjQ5iro-GI_m00">
 <meta property="article:published_time" content="2026-12-26T19:50:00.000Z">
-<meta property="article:modified_time" content="2026-12-26T19:56:50.532Z">
+<meta property="article:modified_time" content="2026-12-26T20:09:09.388Z">
 <meta property="article:author" content="AkiraZheng">
 <meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://www.plantuml.com/plantuml/svg/SoWkIImgAStDuSf9JIjHACbNACfCpoXHICaiIaqkoSpFuof8JCvEJ4zLK78lJIqkKNWwPyFJkGtFL-vwENsBaa8rbu92NduAK3OTB1lcgAIGMApW7kO8b_0CW8W1QQvQX6bXlhuAB_RFVhwY6vU97b33W3HG8rGim34cBoCVQDFppfNF9xIzNBWLeWPeE4J5YtNxdYvfLt3nXMW6qbn0roZewjg1NA1WfG1nQ709q1MwXk_tT43uG8DUB5pnVayd5qWLIBK7MBLtc2zKhH5GBOZtVFUMPrrBdizgGMZn24FM0dOUmdo4Hn4QWAv2qk3fx-iRgg2l40oak1nIyrA0qG40">
     <meta http-equiv="Cache-control" content="no-cache">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <link rel="icon" href="/assets/yueyue.jpg">
@@ -337,7 +349,7 @@
                 
                 
                     <div class="post-intro-read">
-                        <span>Word count: <span class="post-count word-count">7.8k</span>Reading time: <span class="post-count reading-time">31 min</span></span>
+                        <span>Word count: <span class="post-count word-count">6.8k</span>Reading time: <span class="post-count reading-time">27 min</span></span>
                     </div>
                 
                 <div class="post-intro-meta">
@@ -651,16 +663,7 @@ virtio-net 收包、virtio-vsock 收包、virtio-blk 读盘）。</li>
 <code>IPA → host page</code> 的 guest 访问。</li>
 </ul>
 <p>同一块 guest RAM（同一 HPA）通常同时映射到这两个视角：</p>
-<pre class="mermaid">flowchart LR
-    subgraph Guest["Guest 地址空间"]
-        GVA["guest VA"] -->|"guest Stage-1（guest 页表）"| IPA["IPA"]
-    end
-    subgraph VMM["VMM 进程地址空间"]
-        HVA["HVA"]
-    end
-    IPA -->|"KVM Stage-2（KVM 维护的页表）"| HPA["HPA<br>host 物理页"]
-    HVA -->|"host Stage-1（VMM 进程页表）"| HPA
-    DMA["设备 DMA"] -->|"IOMMU / SMMU"| HPA</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/SoWkIImgAStDuSf9JIjHACbNACfCpoXHICaiIaqkoSpFuof8JCvEJ4zLK78lJIqkKNWwPyFJkGtFL-vwENsBaa8rbu92NduAK3OTB1lcgAIGMApW7kO8b_0CW8W1QQvQX6bXlhuAB_RFVhwY6vU97b33W3HG8rGim34cBoCVQDFppfNF9xIzNBWLeWPeE4J5YtNxdYvfLt3nXMW6qbn0roZewjg1NA1WfG1nQ709q1MwXk_tT43uG8DUB5pnVayd5qWLIBK7MBLtc2zKhH5GBOZtVFUMPrrBdizgGMZn24FM0dOUmdo4Hn4QWAv2qk3fx-iRgg2l40oak1nIyrA0qG40" alt="plantuml diagram"></p>
 <p>由此得出不同写入路径的 kvm 可见性：</p>
 <table>
 <colgroup>
@@ -825,25 +828,7 @@ CLEAR”。如果要用它做逐轮增量，缺的是整个机制，而不是一
 </table>
 <p><code>full</code>
 不查询标脏结果：没有镜像可以做比较，所以直接写出全部页。另外两种要求目标文件已经是对应镜像的克隆，只在这些页的位置上原地覆写。</p>
-<pre class="mermaid">flowchart TB
-    W["写入来源"] --> V["vCPU 写"]
-    W --> M["VMM 设备模拟写"]
-    W --> D["外部 DMA 写"]
-
-    V --> T["标脏手段（由配置与架构决定）"]
-    M --> T
-    T --> G1["S1 匿名页扫描标脏<br>读 pagemap 的 PM_FILE 位"]
-    T --> G2["S1 soft-dirty 标脏<br>读 pagemap bit55 + clear_refs(4)"]
-    T --> G3["S2 标脏：KVM dirty log (vCPU 写) + VMM AtomicBitmap (VMM 写)<br>HDBSS 是 S2 标脏的硬件加速"]
-
-    D --> X["当前 S1 / S2 标脏都未覆盖"]
-    G1 --> U["得到可收割的脏集"]
-    G2 --> U
-    G3 --> U
-    U --> S["按 snapshot type 输出"]
-    S --> I["incremental：写自 restore 以来的全部脏页<br>不需要 CLEAR"]
-    S --> C["soft-dirty：写自上次 CLEAR 以来的脏页<br>写文件成功后需要 CLEAR（匿名页扫描标脏时不需要）"]
-    S --> F["full：写全部 guest RAM<br>不查询标脏结果<br>不需要 CLEAR"]</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/RLHRJnfH47xdLqnyqZIcaTJNHhmqRIg9aTGd4xCk2oLbTydkWSGt6xcg20a6MxKYZHfZ3VGIY16XVuPpM9xu2vrpbeMbyM7FpfoP-MQ_kUo2III3nDMeX-Wn83fiwuJeAWGZXYAJYAvv-5lImb45fcZwAqrTis_NxB4u1P89fY6xxOcbjG-0Ji8cn-9ksuRV3rQjGwyoxBRA3YgEMq9L9r9SbVjxjx3izus0Wghazc2N6IjPOBa3LciCdhAzur_zLBxNhdKVZjX5arqaQVeFhPqEdd8YcXYI_CaT7vW3UlYN5lFzQeFbVh12mKRSrAnw2s9IM56b6FHEax3ctthpRdK5kksypNPEqYOBWbYc7YApM2so0y_XR4V8_3oy03cgICQMeOJCwLSpGpGpE87b7G8CdaxVR_Z1nepgOPXswZg3GBoEFknGH5wC49vXcjzmuwRsTdan403sfGuZCEJHgzvtMqswVzdVhTYPlHCLRvTeBWz8vUKuhB_NPkTtraswTrOMCPekwuc9iCu9pVwaXJexRjBSRyp3myxImZkk_JSvx307fYR5p8yw0R8JKy3gb6ZcKNZhSUBsZMYoeQYAHgGebWAPMPaxC1IJw8O2tHQVFyn6KxSuA3ndjR6fTH_o_VDTw-OpBAsk-DO5BEAuOSUD6g5s7_RPVTKE6ICxcEZ3oXai7SiMwNw55e_SAN3qdXqZTj8SVOmpWvED3iMZGs8s1mZ7aHoi-_o21wjSM_Nlm-wrIkpY_7bw7CQ32mYpiw_5iZaotoX7vhk3DY7Rcu1MboPEeG-7sts1d-rIlHu44w8z2tQ0kB3RpGFSgjUbY5FelDdu29bto94ncICAPWkA5iJVqZy0" alt="plantuml diagram"></p>
 <p>这张图是后文的主线：<strong>先覆盖写入来源，再选择观察点，最后按
 snapshot type 决定写出哪些页、收割后是否 CLEAR。</strong></p>
 <hr>
@@ -910,14 +895,9 @@ type（每张图从左往右读，前一档不满足才看下一档）：</p>
 <p><strong>⬆ 图 3-1：Cubelet 为 Commit / Pause 选用 snapshot type
 的顺序</strong></p>
 <p>Commit：</p>
-<pre class="mermaid">flowchart LR
-    C1["上一份快照还在？"] -- 是 --> T1["soft-dirty<br>以上一份快照为底"]
-    C1 -- 否 --> C2["restore 镜像或自己的内存卷还在？"] -- 是 --> T2["incremental<br>以 restore 镜像为底"]
-    C2 -- 否 --> T3["full<br>新建空文件"]</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/SoWkIImgAStDuG8pk3BJ53IUxEXwigFXoUwzJ_UlVjww_CN-6K_dh7Y_PxwcGab6Qfw2nhCPwpMv51IiYlFJIdHJCejAAcFodknUYgRjoOvTJtTDjUPApIbELT1uEc4PI0_8-ABKufByebI5brFdF6tkVzOnxKNxggVRDpwVrVAqhVNfsXbFUxVZiX9eQMPUSb5gRcfUIM8Es5O5LEDWjYeeeDWBr9XMcWFKyMpQXgUxTprVkUlPjFOdkxU15UQbPAPnGKYWKGLS3a0sC4G0" alt="plantuml diagram"></p>
 <p>Pause：</p>
-<pre class="mermaid">flowchart LR
-    P1["restore 镜像还在？<br>（自己的内存卷 / 启动祖先 / catalog 基准）"] -- 是 --> T2b["incremental<br>以 restore 镜像为底"]
-    P1 -- 否 --> T3b["full<br>新建空文件"]</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/LO_F2e906CJl-nJVKK_Tw-A3T15RIzZMqFK9-cC5KPT4GkXKM13L9MCLUXa_hPElqDAjsmpyXfanV65w8XWoyXF4iK7pg2zSZy9dc-1u_Nx5cAHDiU_offY_mpDcztetmTaKBp6kCcW1RgwuJEj3XDEvifOfJERs0VSImrbJB7GG0yf1g-AhJW3Q3hSyEgHSOLrUvWVuRooV4kMsGoZpAMYuEVv2Ti0KNKKtp6LzabKKblb3GRpds6gyEoA6qkh95m00" alt="plantuml diagram"></p>
 <ul>
 <li>Create、Resume、Rollback、Destroy、热迁移不写快照，不涉及
 snapshot-type 类型选择。</li>
@@ -1132,18 +1112,7 @@ unmap（优势）</td>
 <p>快照恢复时，VMM 以快照文件为底建立 <code>MAP_PRIVATE</code>
 映射。无论是 vCPU 写还是 VMM 写，第一次写入都会触发
 CoW，将文件页变为匿名页：</p>
-<pre class="mermaid">sequenceDiagram
-    participant G as guest vCPU
-    participant K as KVM Stage-2 fault
-    participant H as host MM / VMM PTE
-    G->>K: 写 IPA，触发 Stage-2 fault
-    K->>H: 按 HVA 以写意图取页（GUP，带 FOLL_WRITE）
-    H->>H: CoW：分配匿名页，复制文件页内容
-    H->>H: PTE 改为指向匿名页并置可写（file-backed → anonymous）
-    H-->>K: 返回该匿名页的 pfn
-    K->>K: 建立可写 Stage-2 映射
-    K-->>G: 返回 guest，重试写入
-    Note over H: 此刻 pagemap 中该页 PM_FILE=0，pagemap_anon 即可观察到</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/LL9BIm9H5DxFhpYqbw9bK2IXewWqzD2bJ3gMf3E3ZaBRy37I36gOb44Fo5f4AaJYg_eluHd7bN-XusY6ctlWdkzrphtRIOLFAAbuZ96fHaDHcHSLM3bE2Ka5qZlSuGhmIM2Nknw_3_OL_bYmhKE4JyKK2-HP1fr8fE3pmIhuwUGE71R8nR1Wsm8FR03cRi3DsIS3pNnvnc9vMPBnJ74kmXbQ0Ln-EmpxTQ8OcIBUVc6nEdxyc0nKzf0Z0UmyWtFNwmq6zjm7ZicWmBZ-s3jIO3AeePeRPtNKlh6aMqGDdtHKsqOrF-otwGPpMMnq_scK5unATzZf6LeUI-K55RljqMS3YqtAGlwHQ4om7V6XKo4CFxbBu4L9F8jBgUGyn7nMyxk2jtTcixxG6TKo84V4sPZMElgzqUl5J7Yn2kFw0LkPAOXGx488hFUXASPvtMnU4GEpTKQK506aj92OhUtj2TK-o2GKvsKOTjx8deo1ymMTRgzZSutuysvm6XjGVoTxy-KSc_UejfXjGGpJp_W5" alt="plantuml diagram"></p>
 <blockquote>
 <p><strong>注意</strong>：<code>pagemap_anon</code> 是基于 CoW
 副作用的<strong>覆盖性判据，不是完美的真实写入 oracle</strong>。例如
@@ -1153,15 +1122,7 @@ async page fault 的特定回退路径可能以 <code>FOLL_WRITE</code> pin
 </blockquote>
 <h4 id="soft-dirty-标脏-的时间窗口与性能代价"><code>soft-dirty 标脏</code>
 的时间窗口与性能代价</h4>
-<pre class="mermaid">stateDiagram-v2
-    [*] --> Armed: clear_refs(4)
-    Armed: 全部 PTE soft-dirty=0 且重新写保护
-    Armed: MMU notifier 覆盖整个进程地址范围
-    Armed: KVM 清掉全部 Stage-2 页表项（unmap）并刷 TLB
-    Armed --> Dirty: 页面写入触发 Stage-2 / host 写 fault
-    Dirty: PTE soft-dirty=1
-    Dirty --> Harvest: 读取 pagemap bit 55
-    Harvest --> Armed: 下一轮 clear_refs(4)</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/NP5FIm916CRl-obUF5Mmz8Uy18L5GL0BGTOb8gQShOLrbTanw2Q8ffb9K4AO1wDiwL0Uh5Oo_38xw-p9hz2ux4fuUtWVVlCyxpinao92CqbT4e9YYAoI94v409dWgt2yhX5wuOzz5Out4Jd79lMDG4i-1ql0yfQNis0dlW5cIgLoOWGkpu5ZttcN5RVMPeK7fzzmhvx7YABiWP6YcgfX0hnL6DHhxdt7iTzulpwmokonpHfPVfrZzSwOsTfNmBNpxaqf2Dobw1JB2-0rFtdJyfhTOQ-OCP8eFUoLMFUB5RyXlhqc-Ni8VgBVl7GmSmYol09Xm8cE4JaYM3Md5gU3s94VFY1olCQJM8RbN_XhYrLlnnLcuInbKX0Ug2YZqo1qH0VN4Zp_-67L6gG58ah2iKOX6fL2_tyJnouxTfR_lazqYc4Z8Rxm3m00" alt="plantuml diagram"></p>
 <p><code>clear_refs(4)</code> 不只是清零一个 bit，它还对 PTE
 写保护并通过 MMU notifier 通知 KVM，可能导致 Stage-2 映射失效，使 Commit
 后即便是只读访问也可能触发重建 Stage-2
@@ -1175,38 +1136,14 @@ async page fault 的特定回退路径可能以 <code>FOLL_WRITE</code> pin
 <p>启用 KVM dirty logging 后，KVM 对需要跟踪的 Stage-2
 映射实施写保护。vCPU 第一次写入触发 Stage-2 permission fault，KVM 置位
 dirty bitmap 并恢复写权限。</p>
-<pre class="mermaid">flowchart TB
-    subgraph CPU["vCPU 写入"]
-        G["guest 指令写 RAM"] --> F["KVM Stage-2 fault"]
-        F --> KB["KVM memslot dirty bitmap"]
-    end
-    subgraph DEV["VMM 设备模拟写入"]
-        RX["virtio-net / vsock RX"]
-        BLK["virtio-blk 读盘"]
-        RX --> VM["写 guest RAM 的 HVA"]
-        BLK --> VM
-        VM --> VB["VMM AtomicBitmap"]
-    end
-    KB --> OR["按页粒度 OR 合并"]
-    VB --> OR
-    OR --> SNAP["本轮可收割的 dirty set"]</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/TPBFIiD04CRlUOgXzo3u0D94Q8KOMr8ClMxZMaAJR6cs1H5lQYqM5F7WFv125G_IGi625dqQDwrluUxq48DwM9ZT_StCzyrkFkQanTjXe77M1CwWnZXd8UpuBUfndqLQatWDKgUGwwoNjq4SNukZXnpiQm2A854za7VrDeqv9Ftkvsme4N0CEmSaXc8MirmRAbnMqrTXbxG3Zb3XDnJIC0uOLpBu7jHy7f8cifOfuIBe-Xgc5J2IXmUfJjUsOJ7w4CDkyZH8Jk__aToHfNscHvJ32dHYvZN0gM8Ff_edMGiQi1ZFvhTNI9cRLXPJlfTpaEvXVdC86ww1g6jdIQNGa5FsFJDrvYfdJXKDOO9ia6xaJ31MJdzKIlgzhy7BV78XtXwXv80uFn6lKwnNSimCUVUyU1-9it5oEHMzYPAt76vCbwzGsJBAccLY6vNhfg5S62EIfz6E_2_V" alt="plantuml diagram"></p>
 <h4 id="为什么需要-vmm-atomicbitmap以-virtio-net-rx-为例">为什么需要 VMM
 <code>AtomicBitmap</code>？（以 virtio-net RX 为例）</h4>
 <p>VMM 设备后端通过 HVA 直接写入 guest RAM，不会经过 KVM Stage-2
 fault。常规 <code>GuestMemory</code> 写接口可通过 <code>vm-memory</code>
 的 bitmap 自动标脏；绕过常规接口（如裸指针或
 <code>readv</code>）的路径必须显式标脏：</p>
-<pre class="mermaid">sequenceDiagram
-    participant FE as guest virtio-net frontend
-    participant Q as guest virtqueue
-    participant BE as VMM virtio-net backend
-    participant TAP as host tap
-    FE->>Q: 提交 RX buffer 描述符（IPA）并 kick
-    TAP->>BE: 收到网络包
-    BE->>Q: 读取描述符，将 IPA 映射到 HVA
-    BE->>BE: readv 将包写入 guest RAM
-    BE->>BE: 对实际写入范围标记 AtomicBitmap
-    BE->>Q: 更新 used ring 并通知 guest</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/TP7FIiD048VlUOgXzxw01sa2BNe8j4MArssogKlC7vDDpuAsLYXKGOfLqHwg9sbpa49jnPTna_JKLt1QeqJ1qyBiz_jsPhRWS-Bnm3gKN3oPnbnYSyWr0kfpQ38iENcRSZ0yn-RKrdD0V2WL_wEF0XhG3LFvZTHKDQkh4ytyjYb_R0SEoZXnDvTxSbag5I6_3HNOWgXtyV4wWke-r0F3e1uMUibx63y_hHQTtRAyMfoBsHHCffaI9jSnfRZENKr59upVBkFvdUYs9EN7c4pcejVFQBeYR0Eg8BeUYl0KOx1JazF4HkPHeZS1CJI9za2q7k5h0LLPpN9YCXFZ--KWXPBkYRXzYOPdoJW4cJiMqnJ6BU9ckeaGw8SG-5G7ZzaDm6cMnpVnG_g4LC2buMTz0W00" alt="plantuml diagram"></p>
 <p><em>(注：TX 方向 VMM 仅读取 payload，不因读取而标脏；但对 used
 ring、状态字段的写入仍属 VMM 写，需由写接口或显式标脏覆盖。)</em></p>
 <h4 id="s2-标脏的几种形式">S2 标脏的几种形式</h4>
@@ -1318,16 +1255,7 @@ bits，并重新写保护对应映射</td>
 位图已排空（drain）、但快照尚未提交成功时暂存的脏位，防止失败重试时丢失
 VMM 写记录。</li>
 </ul>
-<pre class="mermaid">stateDiagram-v2
-    [*] --> Dirty: vCPU / VMM 写入
-    Dirty --> Harvested: GET KVM bitmap + drain VMM bitmap
-    Harvested --> Pending: 暂存 VMM dirty bits（pending_vmm）
-    Pending --> WriteOK: 快照数据写入成功
-    Pending --> WriteFail: 快照数据写入失败
-    WriteFail --> Pending: 保留 pending，供重试
-    WriteOK --> Clear: CLEAR KVM bitmap（逐轮 Commit）
-    Clear --> Armed: 重新开始下一轮
-    WriteOK --> Accumulated: 累计语义只合并，不 CLEAR</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/RL9TIm9157sVNp7uM4ZlFOIoMO594cKF4J6vIopicEoEGcyIM5f9lXXPH0I9KFWHI2Xi-MTsrlN9lz3Cx8uV5Ep3kVUSSpdtpaOiWaoImmPWW6WmjAwRv3m4aGK5akqjPEOrYsYgeAQLf9DQHjKpfu8CiAGEJ9reEt511NY1sa2wCIDv9Md5q90fA85aEshY88P0qtOwdSCv0ycCSpKuN3g2uV2Qln9SXNabkGzNO2gHWFIoJeiDu3DSCzsDwJPZUp2UIi0JdM2KXSjGDP6U4Jw_1MPgxWrMPqxtyOAs7eHI5QEPtfhOfQolECvZFB7BG1guEJWECzFXnwZOT6jTjzBsyxcbAhr--Ildv_hNGDy-lLu3p4IByPpXywXMXq6QYNth_3oDhofUfmPa36uGTsToPJiMtPsx15jaNAXwtssed66i4xwAh-KkyIpCnGQwzrrg5sZpnkcphy0S2_FdteZfHxsErtxrEYrdKAPtxxHQeeCldgrVyHE02ClB_jLV" alt="plantuml diagram"></p>
 <hr>
 <h3 id="arm64-hdbsskvm-s2-标脏的硬件加速">4.3 ARM64 HDBSS：KVM S2
 标脏的硬件加速</h3>
@@ -1377,35 +1305,10 @@ buffer，从而减少软件写保护 fault 进入 KVM 的次数。</p>
 </table>
 <p><em>（注：不使能 HDBSS 的话，S2AP[1] 才代表读写权限，DBM 无意义；使能
 HDBSS 后 DBM 才代表 读写权限，S2AP[1] 代表脏位</em></p>
-<pre class="mermaid">sequenceDiagram
-    participant G as guest vCPU
-    participant HW as HDBSS hardware
-    participant BUF as per-vCPU HDBSS buffer
-    participant K as KVM
-    G->>HW: 写 WC 页面
-    HW->>HW: WC → WD
-    HW->>BUF: 记录 dirty entry
-    Note over G,BUF: 后续写入不再为同一轮重复触发写保护 fault
-    G->>K: VM exit
-    K->>BUF: flush / 收割 entries
-    BUF-->>K: IPA / dirty entries
-    K->>K: 转换到 memslot dirty bitmap</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/LP5FIm9168VlyobUF2VTEuIffB48WgZdCMTpO7TTPcOjRrtQ_j2MHHqwU4YiBYKI54iXVPVOsNQ_HUEw8fu6Vh_dVTuN9iS5Pi8n3MIhb-vJ6ri2CWSEuG9wXMez0vX3QRqj5_Er6dGmQnzYHXAYt5n7RCAoyt5Oi2r7rmbBo7nzTntL6fMaq509ijlA15iWtGTe5Y1-_8Y78wIYPQ72N_SMciKqL3QLHfEfdDr3cpBH1s89raTMLn3ezWY3qaPAoS7Lt_URKikJfy3tfEi5_fSSN0R-SJIRnAUU77lHoxEylb5Cy3CCByQWOySGYyCqfMXKW1nHWRJLRjrmU0Ss8RpxbEVloNPAE9gNsNHghxgZWDLryrvRAgFPQ-YDvDaKJ69oeojIi4M5YMsK8rPRVSy_" alt="plantuml diagram"></p>
 <h4 id="两代-hdbss-uapi-差异切勿混写">两代 HDBSS UAPI
 差异（切勿混写）</h4>
-<pre class="mermaid">flowchart TB
-    subgraph OLD["Cube PR #13（OLK-6.6 接口）"]
-        O1["用户态探测 capability 502<br>(KVM_CAP_ARM_HW_DIRTY_STATE_TRACK)"]
-        O2["通过 KVM_ENABLE_CAP 手动传入 buffer order"]
-        O3["必须在 vCPU 创建后、运行前启用"]
-        O1 --> O2 --> O3
-    end
-    subgraph NEW["上游 v6 patch series（2026-12-26）"]
-        N1["随 KVM dirty logging 自动启停"]
-        N2["KVM_CAP_ARM_HDBSS_BUFFER_SIZE 配置大小"]
-        N3["per-vCPU buffer 按需分配 / VM exit flush"]
-        N1 --> N2 --> N3
-    end
-    OLD -.->|"不同版本 / 不同 UAPI，不能混写"| NEW</pre>
+<p><img src="http://www.plantuml.com/plantuml/svg/NP91Rz9W683l_8etywA7uYYn1m_B2dIHm0efi6N6f2bGkiQkRTgok1WJY64h6mCENfmSdBf8Z54l1k9O-37oVS29l-1NFes1s_STdYVl--JTTZt5yQf7HiYpRF0iA5gUPnr1MNVKagTRPiXMIiyLJOMDUBMeGbQ2Uv7eOkHdqYc62tE0spUeyt4nQcw0ua8cdO2N8O00LapD8DZqJH_x0rohu_O7_FC2Iegj57L3zqxWqIRxpBoVsjkLutnMvgLT-Sc-d4XA-GCvb-VpWfoN-7Zg0JL7LhNpsjLiV0O1B8XyB2q43i3D2tJUdupUeyOD5AkLYkg0vPHLXphOLGSQD-RNjwZNX-DujW38VuTkVw5k-tUjFXjtPzSjrBn4tUza0uf72Pw90CDiKLM6fUzewDN_J9FXEHuEuPW3M_5AX-2gZgwwf1YxoN9CX6LOxbyjKTXVhpM_wWGx1Vr98CFIDDtKO7RsXQn5Ha7r7YNNQgmqJCHoEJbMsDaH93cNV2h0l74vlVk6Fdr6FpeKNmjXgmwpJF0t6MurvxqQyay92G-1pAE-q3se65Nta0g2529DiPI9D8KOf0YE81pUMgxt62P3qh0rRVguzvMuw1SAV3Qv6BN8R_Rw3Wy6wFHjQ5iro-GI_m00" alt="plantuml diagram"></p>
 <h4 id="dbm-与文件底-map_private-的安全修复">DBM 与文件底
 <code>MAP_PRIVATE</code> 的安全修复</h4>
 <p>在 HDBSS 三态编码中，DBM 参与表达 Stage-2 的可写状态。若在
@@ -1728,7 +1631,7 @@ Soft-Dirty PTEs 文档</a></li>
             <p>Author：<a href="https://AkiraZheng.github.io">AkiraZheng</a>
             <p>Link：<a href="https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/">https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/</a>
             <p>Publish date：<a href="https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/">December 27th 2026, 3:50:00 am</a>
-            <p>Update date：<a href="https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/">December 27th 2026, 3:56:50 am</a>
+            <p>Update date：<a href="https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/">December 27th 2026, 4:09:09 am</a>
             <p>License：本文采用<a rel="license noopener" target="_blank" href="http://creativecommons.org/licenses/by-nc/4.0/">知识共享署名-非商业性使用 4.0 国际许可协议</a>进行许可</p>
         </div>
     
