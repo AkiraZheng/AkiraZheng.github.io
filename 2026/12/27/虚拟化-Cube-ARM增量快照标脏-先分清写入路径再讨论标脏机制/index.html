@@ -19,22 +19,22 @@
         <meta name="keywords" content="hexo,hexo-theme,hexo-blog">
     
     <meta name="description" content="">
-    <meta name="description" content="CubeSandbox（下称 Cube）用 microVM 做沙箱。快照是暂停、回滚、克隆的基础能力；增量快照只保存上次快照后被写过的页，所以需要先回答：哪些页被写过？由谁观察？观察成本多高？ Cube 在 ARM 上先后有三代标脏方式：  host S1：从 VMM 进程页表的 CoW &#x2F; soft-dirty 副作用反推脏页； KVM S2：用 KVM stage-2 的 dirty log">
+    <meta name="description" content="本文围绕一个核心问题展开：guest RAM 被谁写、哪一层能观察到这次写入、观察结果如何进入快照。 核心结论（TL;DR）： 1. KVM dirty log 不是 guest RAM 的完整脏集；它只直接覆盖 vCPU 经 Stage-2 写入的页面。 2. VMM 设备模拟代码写 guest RAM，必须依赖 VMM 自己的 AtomicBitmap 补标。 3. HDBSS 优化的是 v">
 <meta property="og:type" content="article">
-<meta property="og:title" content="虚拟化：Cube ARM 增量快照标脏的几种方式">
-<meta property="og:url" content="https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/index.html">
+<meta property="og:title" content="虚拟化：Cube ARM 增量快照标脏：先分清写入路径，再讨论标脏机制">
+<meta property="og:url" content="https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/index.html">
 <meta property="og:site_name" content="Hexo">
-<meta property="og:description" content="CubeSandbox（下称 Cube）用 microVM 做沙箱。快照是暂停、回滚、克隆的基础能力；增量快照只保存上次快照后被写过的页，所以需要先回答：哪些页被写过？由谁观察？观察成本多高？ Cube 在 ARM 上先后有三代标脏方式：  host S1：从 VMM 进程页表的 CoW &#x2F; soft-dirty 副作用反推脏页； KVM S2：用 KVM stage-2 的 dirty log">
+<meta property="og:description" content="本文围绕一个核心问题展开：guest RAM 被谁写、哪一层能观察到这次写入、观察结果如何进入快照。 核心结论（TL;DR）： 1. KVM dirty log 不是 guest RAM 的完整脏集；它只直接覆盖 vCPU 经 Stage-2 写入的页面。 2. VMM 设备模拟代码写 guest RAM，必须依赖 VMM 自己的 AtomicBitmap 补标。 3. HDBSS 优化的是 v">
 <meta property="og:locale" content="en_US">
-<meta property="article:published_time" content="2026-12-26T10:05:00.000Z">
-<meta property="article:modified_time" content="2026-12-26T14:52:58.929Z">
+<meta property="article:published_time" content="2026-12-26T19:50:00.000Z">
+<meta property="article:modified_time" content="2026-12-26T19:39:28.519Z">
 <meta property="article:author" content="AkiraZheng">
 <meta name="twitter:card" content="summary">
     <meta http-equiv="Cache-control" content="no-cache">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <link rel="icon" href="/assets/yueyue.jpg">
     
-    <title>虚拟化：Cube ARM 增量快照标脏的几种方式 · AkiraZheng&#39;s Time</title>
+    <title>虚拟化：Cube ARM 增量快照标脏：先分清写入路径，再讨论标脏机制 · AkiraZheng&#39;s Time</title>
     <!-- /*! loadCSS. [c]2017 Filament Group, Inc. MIT License */
 /* This file is meant as a standalone workflow for
 - testing support for link[rel=preload]
@@ -272,7 +272,7 @@
                 <a href="/">AkiraZheng&#39;s Time.</a>
             </div>
             <div class="post-title header-element">
-                <a href="#" class="post-name">虚拟化：Cube ARM 增量快照标脏的几种方式</a>
+                <a href="#" class="post-name">虚拟化：Cube ARM 增量快照标脏：先分清写入路径，再讨论标脏机制</a>
             </div>
         </div>
     
@@ -318,7 +318,7 @@
         <h1 class="intro-title">
             <!-- 主页  -->
             
-                虚拟化：Cube ARM 增量快照标脏的几种方式
+                虚拟化：Cube ARM 增量快照标脏：先分清写入路径，再讨论标脏机制
             <!-- 404 -->
             
         </h1>
@@ -337,13 +337,13 @@
                 
                 
                     <div class="post-intro-read">
-                        <span>Word count: <span class="post-count word-count">8.3k</span>Reading time: <span class="post-count reading-time">33 min</span></span>
+                        <span>Word count: <span class="post-count word-count">7.8k</span>Reading time: <span class="post-count reading-time">31 min</span></span>
                     </div>
                 
                 <div class="post-intro-meta">
                     <!-- 撰写日期 -->
                     <span class="iconfont-archer post-intro-calander">&#xe676;</span>
-                    <span class="post-intro-time">2026/12/26</span>
+                    <span class="post-intro-time">2026/12/27</span>
                     <!-- busuanzi -->
                     
                         <span id="busuanzi_container_page_pv" class="busuanzi-pv">
@@ -498,634 +498,1138 @@
             <div class="container container-unloaded">
                 <main class="main post-page">
     <article class="article-entry">
-        <p>CubeSandbox（下称 Cube）用 microVM
-做沙箱。快照是暂停、回滚、克隆的基础能力；增量快照只保存上次快照后被写过的页，所以需要先回答：<strong>哪些页被写过？由谁观察？观察成本多高？</strong></p>
-<p>Cube 在 ARM 上先后有三代标脏方式：</p>
-<ol type="1">
-<li><strong>host S1</strong>：从 VMM 进程页表的 CoW / soft-dirty
-副作用反推脏页；</li>
-<li><strong>KVM S2</strong>：用 KVM stage-2 的 dirty log 记录 vCPU
-写，VMM 设备模拟的写单独补标；</li>
-<li><strong>S2 + HDBSS</strong>：在支持 HDBSS 的 Armv9.5
-机器上，把重复的 stage-2 写保护 fault 交给硬件。</li>
-</ol>
-<p>读完后应能回答四个问题：</p>
-<ol type="1">
-<li>vCPU 写一页内存、VMM 替 guest 收一个网络包，分别经过哪级页表？KVM 的
-dirty log 看得见哪一个？</li>
-<li><code>clear_refs(4)</code> 为什么会让 commit
-之后的只读访问慢两个数量级？纯 <code>pagemap_anon</code>
-路径有没有同样的问题？</li>
-<li>ARM64 没有 soft-dirty，逐轮增量的 commit 怎么做？</li>
-<li>HDBSS 省掉了什么开销？为什么开启它之前必须先改一行内核代码？</li>
-</ol>
-<p>本文涉及的代码：</p>
-<ul>
-<li>S2 manual dirty-log 系列：CubeSandbox 上游 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/pull/2567">PR
-#2567</a>，背景与基准见 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/issues/2560">issue
-#2560</a>。Cube 上游 <code>master</code> 目前尚未包含这些提交。</li>
-<li>HDBSS 适配：同一仓库的 <a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/tree/arm64-hdbss-s2-dirty-log"><code>arm64-hdbss-s2-dirty-log</code>
-分支</a>，在 S2 系列之上增加了三个提交。</li>
-<li>内核侧 HDBSS：openEuler kernel 的 <a target="_blank" rel="noopener" href="https://gitee.com/openeuler/kernel/pulls/15754">PR 15754</a>；上游
-FEAT_HDBSS 系列的讨论见 <a target="_blank" rel="noopener" href="https://lwn.net/Articles/1097350/">LWN</a>。</li>
-</ul>
-<h2 id="s1-标脏的两种手段匿名页与-soft-dirty">1. S1
-标脏的两种手段：匿名页与 soft-dirty</h2>
-<p>Cube 最早的标脏方式不依赖 KVM，而是观察 VMM
-进程自己页表的状态。这就是所谓 S1，即观察点落在 host 侧的一级页表上（S1
-/ S2 这个叫法的含义第 3 节展开）。S1 有两种手段，区别在于一个只能回答“自
-restore 以来有没有写过”，另一个能回答“上一轮之后有没有写过”。</p>
-<p><strong>匿名页（<code>pagemap_anon</code>）</strong>。快照恢复时，guest
-RAM 在 VMM 进程里是以快照文件为底的 <code>MAP_PRIVATE</code>
-映射，没被写过的页仍是文件页。任何一次写，无论是 vCPU 的写（第 6.2
-节解释它为什么会触发 host 侧的 CoW）还是 VMM 自己的写，都会让这一页 CoW
-成匿名页，而且这个变化是单向的、不能清零。于是读一遍
-<code>/proc/self/pagemap</code>，凡是满足
-<code>swapped || (present &amp;&amp; !PM_FILE)</code> 的页，就是“自
-restore
-以来被写过”的页。它得到的是<strong>累计集</strong>，没有任何“每轮清零”的手段。所有架构都能用。</p>
-<p><strong>soft-dirty</strong>。在匿名页的基础上加一个时间窗口：向
-<code>/proc/self/clear_refs</code> 写 <code>4</code>，清掉进程所有 PTE
-的 soft-dirty 位并重新写保护；之后被写的页在缺页处理中重新置位。下一轮读
-pagemap 的 bit55，与匿名页取交集
-<code>anon ∩ bit55</code>，就是<strong>本轮增量</strong>。它依赖
-<code>CONFIG_MEM_SOFT_DIRTY</code>，x86 有，ARM64 没有。</p>
-<table style="width:100%;">
+        <blockquote>
+<p>本文围绕一个核心问题展开：<strong>guest RAM
+被谁写、哪一层能观察到这次写入、观察结果如何进入快照。</strong></p>
+<p><strong>核心结论（TL;DR）：</strong> 1. <strong>KVM dirty log 不是
+guest RAM 的完整脏集</strong>；它只直接覆盖 vCPU 经 Stage-2 写入的页面。
+2. <strong>VMM 设备模拟代码写 guest RAM</strong>，必须依赖 VMM 自己的
+<code>AtomicBitmap</code> 补标。 3. <strong>HDBSS 优化的是 vCPU 的
+Stage-2 标脏路径</strong>，不会替代 VMM 的 <code>AtomicBitmap</code>。
+4. <strong>外部 DMA 写入</strong>目前 S1 / S2
+标脏均未自然覆盖，是独立的正确性边界。</p>
+</blockquote>
+<hr>
+<h2 id="先弄清-cube-的模板快照与沙箱">0. 先弄清 Cube
+的模板、快照与沙箱</h2>
+<p>Cube 的沙箱不会直接从镜像启动，而是从模板或快照创建。这决定了 guest
+RAM 的初始映射形态，也决定了第一次 Commit 能用哪种 snapshot type：</p>
+<table>
 <colgroup>
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
 </colgroup>
 <thead>
 <tr>
-<th>手段</th>
-<th>读什么</th>
-<th>得到的集合</th>
-<th>能否每轮清零</th>
-<th>架构</th>
-<th>对应的 snapshot type</th>
+<th style="text-align: left;">创建方式</th>
+<th style="text-align: left;">来源是否带内存</th>
+<th style="text-align: left;">guest RAM 的初始映射</th>
+<th style="text-align: left;">第一次 Commit</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>匿名页 <code>pagemap_anon</code></td>
-<td>pagemap 的 <code>PM_FILE</code> 位</td>
-<td>自 restore 以来的累计集</td>
-<td>不能</td>
-<td>全部</td>
-<td><code>incremental</code></td>
+<td style="text-align: left;">从普通模板启动</td>
+<td style="text-align: left;">不带。模板由 OCI
+镜像转换而来，只含镜像和配置</td>
+<td style="text-align: left;"><code>MAP_ANONYMOUS</code>，所有页都是匿名页，即冷启动</td>
+<td style="text-align: left;">只能 <code>full</code></td>
 </tr>
 <tr>
-<td>soft-dirty</td>
-<td><code>clear_refs(4)</code> 之后的 bit55，与匿名页取交集</td>
-<td>自上次清零以来的本轮增量</td>
-<td>能，靠 <code>clear_refs(4)</code></td>
-<td>x86</td>
-<td><code>soft-dirty</code></td>
+<td style="text-align: left;">从 app snapshot 模板启动</td>
+<td style="text-align: left;">带。对运行中的沙箱做 AppSnapshot
+得到的模板，含内存快照，用于快速启动</td>
+<td style="text-align: left;">以模板内存为底的 <code>MAP_PRIVATE</code>
+文件映射</td>
+<td style="text-align: left;"><code>soft-dirty</code>，以模板内存为底</td>
+</tr>
+<tr>
+<td style="text-align: left;">从用户快照创建 / Resume</td>
+<td style="text-align: left;">带</td>
+<td style="text-align: left;">以快照内存为底的 <code>MAP_PRIVATE</code>
+文件映射</td>
+<td style="text-align: left;"><code>soft-dirty</code>，以来源为底</td>
 </tr>
 </tbody>
 </table>
-<p>Cubelet 对外保留
-<code>incremental</code>、<code>soft-dirty</code>、<code>full</code>
-三个 snapshot type：前两个分别对应上面两种手段，<code>full</code>
-不做标脏，直接写出全部内存。下面的表格说明 Cubelet
-的各个操作分别使用哪一种。</p>
+<p>后文凡是说“冷启动”，都指第一种；凡是说“restore”，指后两种。三种
+snapshot
+type（<code>full</code>、<code>incremental</code>、<code>soft-dirty</code>）的含义见
+2.3 节。</p>
 <hr>
-<h2 id="cube-中与快照相关的操作s2-之前">2. Cube 中与快照相关的操作（S2
-之前）</h2>
-<table style="width:100%;">
+<h2 id="全局总览四种机制与核心公式">1. 全局总览：四种机制与核心公式</h2>
+<p>先建立全局视图，把四种标脏相关机制放在同一张表里：</p>
+<table>
 <colgroup>
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
 </colgroup>
 <thead>
 <tr>
-<th>操作</th>
-<th>前置状态</th>
-<th>产物</th>
-<th>去向</th>
-<th>脏页窗口</th>
-<th>标脏手段</th>
+<th style="text-align: left;">机制</th>
+<th style="text-align: left;">观察层次 / 对象</th>
+<th style="text-align: left;">记录位置</th>
+<th style="text-align: left;">是否需要 VMM
+<code>AtomicBitmap</code></th>
+<th style="text-align: left;">语义 / 用途</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Create（从 template）</td>
-<td>无</td>
-<td>无，template 是输入</td>
-<td>新 VM 冷启动</td>
-<td>无基础镜像</td>
-<td>无。guest RAM 是 <code>MAP_ANONYMOUS</code>，第一次 Commit 只能
-<code>full</code></td>
+<td style="text-align: left;"><strong>Host S1
+匿名页扫描标脏（<code>pagemap_anon</code>）</strong></td>
+<td style="text-align: left;">VMM PTE 的 CoW / file-to-anon 状态</td>
+<td style="text-align: left;"><code>/proc/self/pagemap</code></td>
+<td style="text-align: left;">否</td>
+<td style="text-align: left;">自 restore
+以来被写过的全部页（无法逐轮清零）</td>
 </tr>
 <tr>
-<td>Create（从用户快照）</td>
-<td>无</td>
-<td>无</td>
-<td>新 VM 从快照 restore</td>
-<td>自本次 restore 起</td>
-<td>文件底 <code>MAP_PRIVATE</code>，此后可按匿名页或 soft-dirty
-判定脏页</td>
+<td style="text-align: left;"><strong>Host S1 soft-dirty
+标脏</strong></td>
+<td style="text-align: left;">VMM PTE bit 55</td>
+<td style="text-align: left;"><code>/proc/self/pagemap</code>（由
+<code>clear_refs(4)</code> 重新武装）</td>
+<td style="text-align: left;">否</td>
+<td style="text-align: left;">自上次 <code>clear_refs(4)</code>
+以来被写过的页（仅 x86）</td>
 </tr>
 <tr>
-<td>Commit</td>
-<td><code>RUNNING</code></td>
-<td>用户快照 <code>snap-*</code></td>
-<td><strong>继续运行</strong></td>
-<td>自上一次 Commit 重新 arm 起</td>
-<td>soft-dirty：写 <code>anon ∩ bit55</code>，再向
-<code>clear_refs</code> 写 <code>4</code>
-清位并重新写保护，开启下一轮；上一份快照丢失时降级为匿名页扫描（累计）</td>
+<td style="text-align: left;"><strong>KVM S2 标脏（dirty
+log）</strong></td>
+<td style="text-align: left;">vCPU 对 guest RAM 的 Stage-2 写入</td>
+<td style="text-align: left;">KVM memslot dirty bitmap</td>
+<td style="text-align: left;"><strong>需要</strong>（补齐 VMM 写）</td>
+<td style="text-align: left;">通过是否 CLEAR，既能写自 restore
+以来的全部脏页，也能写自上次 CLEAR 以来的脏页</td>
 </tr>
 <tr>
-<td>Pause</td>
-<td><code>RUNNING</code> → <code>PAUSING</code></td>
-<td>pause 快照</td>
-<td><strong>销毁</strong></td>
-<td>自 restore 起的累计集</td>
-<td>匿名页扫描：读 <code>/proc/self/pagemap</code>，写全部
+<td style="text-align: left;"><strong>KVM S2 标脏 + HDBSS</strong></td>
+<td style="text-align: left;">硬件辅助记录 vCPU Stage-2 dirty-state
+变化</td>
+<td style="text-align: left;">HDBSS buffer → KVM dirty bitmap</td>
+<td style="text-align: left;"><strong>仍需要</strong>（补齐 VMM
+写）</td>
+<td style="text-align: left;">优化 S2 的 vCPU 写标记成本</td>
+</tr>
+</tbody>
+</table>
+<p><strong>完整脏集公式（不含外部 DMA）：</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">Host S1 标脏:</span><br><span class="line">  dirty_vmm_and_guest ≈ host PTE CoW / soft-dirty 标脏观察结果</span><br><span class="line"></span><br><span class="line">KVM S2 标脏:</span><br><span class="line">  dirty_all = KVM_vCPU_dirty ∪ VMM_AtomicBitmap</span><br></pre></td></tr></table></figure>
+<p><em>(注：本文描述的 Cube 实现基于 <a target="_blank" rel="noopener" href="https://gitcode.com/KunpengSDK/CubeSandbox/pull/13">KunpengSDK/CubeSandbox
+PR #13</a> 及 <a target="_blank" rel="noopener" href="https://gitcode.com/KunpengSDK/kernel/pull/1">KunpengSDK/kernel PR
+#1</a>，完整证据边界见第 6 节。)</em></p>
+<hr>
+<h2 id="第一性原理先分清三个维度">2. 第一性原理：先分清三个维度</h2>
+<h3 id="维度一谁写了-guest-ram">2.1 维度一：谁写了 guest RAM？</h3>
+<p>对没有外部设备直通的普通 virtio VM，至少有两类写入者： -
+<strong>vCPU</strong>：guest 指令直接写 guest RAM。 -
+<strong>VMM</strong>：设备模拟代码代表 guest 写 guest RAM（如 virtio-net
+收包、virtio-vsock 收包、virtio-blk 读盘）。</p>
+<p>若存在 VFIO、vDPA 等外部设备，还有第三类：<strong>外部设备 DMA
+写</strong>。</p>
+<h3 id="维度二哪个观察点能看到写入如何发现脏页s1-标脏与-s2-标脏的区别">2.2
+维度二：哪个观察点能看到写入？如何发现脏页？（S1 标脏与 S2
+标脏的区别）</h3>
+<p>这里的 <strong>S1 标脏 / S2 标脏</strong>
+指的是观察的页表层次，而不是 guest 自己的 Stage-1 页表： - <strong>Host
+S1 标脏</strong>：VMM 进程页表，观察 <code>HVA → host page</code>
+的映射变化。 - <strong>KVM S2 标脏</strong>：KVM Stage-2 页表，观察
+<code>IPA → host page</code> 的 guest 访问。</p>
+<p>同一块 guest RAM（同一 HPA）通常同时映射到这两个视角：</p>
+<pre class="mermaid">flowchart LR
+    subgraph Guest["Guest 地址空间"]
+        GVA["guest VA"] -->|"guest Stage-1（guest 页表）"| IPA["IPA"]
+    end
+    subgraph VMM["VMM 进程地址空间"]
+        HVA["HVA"]
+    end
+    IPA -->|"KVM Stage-2（KVM 维护的页表）"| HPA["HPA<br>host 物理页"]
+    HVA -->|"host Stage-1（VMM 进程页表）"| HPA
+    DMA["设备 DMA"] -->|"IOMMU / SMMU"| HPA</pre>
+<p>由此得出不同写入路径的 kvm 可见性：</p>
+<table>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">写入来源</th>
+<th style="text-align: left;">写入路径</th>
+<th style="text-align: left;">KVM Stage-2 dirty log 能否直接观察</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>vCPU 写</strong></td>
+<td style="text-align: left;">guest VA → guest Stage-1 → IPA → KVM
+Stage-2 → host page</td>
+<td style="text-align: left;">能</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>VMM 写</strong></td>
+<td style="text-align: left;">VMM HVA → host Stage-1 → host page</td>
+<td style="text-align: left;">不能，需 VMM 补标</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>外部设备 DMA</strong></td>
+<td style="text-align: left;">设备 DMA → IOMMU/SMMU → host page</td>
+<td style="text-align: left;">不能由上述两张位图自然覆盖</td>
+</tr>
+</tbody>
+</table>
+<h3 id="维度三三种-snapshot-type-各自写出哪些页收割后是否-clear">2.3
+维度三：三种 snapshot type 各自写出哪些页，收割后是否 CLEAR</h3>
+<p>Cubelet 对外保留
+<code>incremental</code>、<code>soft-dirty</code>、<code>full</code>
+三个 <code>SnapshotType</code>，这是 Cubelet 与 hypervisor
+之间的接口；从 S1 标脏演进到 S2
+标脏时，接口名称不变，变的是底层实现。</p>
+<p>先简述 Cube 用过的三种标脏方式，后文的表格都围绕它们展开：</p>
+<ul>
+<li><strong>匿名页扫描标脏</strong>：restore 后 guest RAM
+是以快照文件为底的 <code>MAP_PRIVATE</code> 映射，被写过的页会 CoW
+成匿名页。扫描
+<code>/proc/self/pagemap</code>，把所有匿名页都当作脏页保存。它只能表达"自
+restore 以来写过"，没有逐轮清零的手段。</li>
+<li><strong>soft-dirty 标脏</strong>：在匿名页的基础上，向
+<code>/proc/self/clear_refs</code> 写 <code>4</code>
+划出一个窗口；上一轮 <code>clear_refs</code> 之后被写过的页会在 pagemap
+的 bit55 置位，把这些页（与匿名页取交集）当作脏页。它依赖
+<code>CONFIG_MEM_SOFT_DIRTY</code>，x86 有，ARM64 没有。</li>
+<li><strong>S2 标脏（KVM dirty log + VMM
+<code>AtomicBitmap</code>）</strong>：vCPU 的写由 KVM 记在 stage-2 dirty
+bitmap，VMM 设备模拟的写由 <code>AtomicBitmap</code>
+记录，收割时取两张位图的并集。位图可以清零，所以既能表达"自 restore
+以来写过"，也能表达"自上次 CLEAR 以来写过"。HDBSS 是 S2
+的硬件加速。</li>
+</ul>
+<p>写出脏页之后还有一件事要决定：是否 <strong>CLEAR</strong>。CLEAR
+指把记录脏页的位清掉，并让这次清零对后续访问生效，目的是让下一轮从一个空窗口开始记录，得到自上次
+CLEAR 以来的增量；对 soft-dirty
+标脏还有一层：重新写保护之后，写操作才会再次触发缺页并把位置上。三种机制对
+CLEAR 的支持能力不同：soft-dirty 在 x86 上每轮必清，而且是整进程，ARM64
+不支持；匿名页扫描标脏无法清；S2 两者都能做，由 snapshot type 决定。</p>
+<ul>
+<li><strong>S2 标脏</strong> 下的 CLEAR 是
+<code>KVM_CLEAR_DIRTY_LOG</code>：清掉位图中指定的脏位，对这些页重新写保护，并做
+stage-2 TLBI
+<ul>
+<li><strong>是否一定执行 CLEAR：否</strong>，不同 type 的 snapshot
+根据需要决定是否触发 CLEAR。这里的 CLEAR 只针对 KVM 位图；VMM 的
+<code>AtomicBitmap</code> 每次收割都会
+<code>get_and_reset()</code>，与类型无关。</li>
+</ul></li>
+<li><strong>S1 的 soft-dirty 标脏</strong> 下的 CLEAR 是
+<code>clear_refs(4)</code>：清掉全部 PTE 的 soft-dirty
+位并重新写保护，再经 MMU notifier 让 KVM 清掉全部 stage-2 页表项并刷
+TLB。范围是整进程，内核接口没有范围参数。
+<ul>
+<li><strong>是否一定执行
+CLEAR：是</strong>。两个例外：<code>clear_refs(4)</code>
+失败时记录警告并解除武装，下一轮退回匿名页扫描标脏；ARM64
+内核不支持，根本不执行。</li>
+</ul></li>
+<li><strong>匿名页扫描标脏</strong>：restore 后 guest RAM
+全部映射成<strong>文件页且只读</strong>，写时靠 <strong>CoW
+重新映射成匿名页</strong>，所以匿名页集合就是自 restore
+以来被写过的全部页。它依靠 CoW
+在运行时自动留下标记，不需要额外的重新武装步骤，也没有清零手段，因此只能得到自
+restore 以来的累计集合。它不是“不需要”CLEAR，而是“不执行 CLEAR，也无法
+CLEAR”：如果要用它做逐轮增量，缺的是整个机制，而不是一次调用。
+<ul>
+<li><strong>是否一定执行 CLEAR：一定不执行 CLEAR。</strong></li>
+</ul></li>
+</ul>
+<p>每种 snapshot type 要写出哪些页，由 Cubelet
+给它准备的目标文件决定；收割后是否 CLEAR
+则跟随类型：<code>soft-dirty</code>
+要给下一轮开新窗口，所以清；<code>incremental</code>
+不开新窗口，所以不清。</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">snapshot type</th>
+<th style="text-align: left;">目标文件</th>
+<th style="text-align: left;">需要写出哪些页</th>
+<th style="text-align: left;">未使能 S2 标脏（纯 S1 标脏方式）</th>
+<th style="text-align: left;">使能 S2 标脏后的方式</th>
+<th style="text-align: left;">收割后是否需要 CLEAR</th>
+<th style="text-align: left;">谁会用它</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>full</code></td>
+<td style="text-align: left;">新建的空文件</td>
+<td style="text-align: left;"><strong>guest RAM 的全部页</strong></td>
+<td style="text-align: left;">不用标脏，直接写全部页</td>
+<td style="text-align: left;">不用标脏，直接写全部页</td>
+<td style="text-align: left;">不涉及</td>
+<td style="text-align: left;">从普通模板冷启动（不带内存快照）后的第一次快照；找不到任何可用镜像时的回退</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>incremental</code></td>
+<td style="text-align: left;">上次 restore 那份镜像的克隆</td>
+<td style="text-align: left;">自上次 restore
+以来<strong>被写过的全部页</strong></td>
+<td style="text-align: left;">匿名页扫描标脏：所有匿名页都当作脏页写出</td>
+<td style="text-align: left;">KVM 位图 ∪ <code>AtomicBitmap</code></td>
+<td style="text-align: left;">不需要</td>
+<td style="text-align: left;">Pause；<br>Commit
+（在上一份快照丢失时）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>soft-dirty</code></td>
+<td style="text-align: left;">上一份快照的克隆</td>
+<td style="text-align: left;">自上一次 <strong>CLEAR
+以来被写过的页</strong></td>
+<td style="text-align: left;"><strong>x86 soft-dirty
+标脏</strong>：匿名页 ∩ bit55，即上轮 <code>clear_refs(4)</code>
+后写过的页。<br><strong>ARM64</strong>：退化为匿名页扫描标脏，每轮写全部匿名页</td>
+<td style="text-align: left;">KVM 位图 ∪ <code>AtomicBitmap</code></td>
+<td style="text-align: left;">只有匿名页扫描时不需要，另外两种都需要</td>
+<td style="text-align: left;">Commit 的正常路径</td>
+</tr>
+</tbody>
+</table>
+<p><code>full</code>
+不查询标脏结果：没有镜像可以做比较，所以直接写出全部页。另外两种要求目标文件已经是对应镜像的克隆，只在这些页的位置上原地覆写。</p>
+<pre class="mermaid">flowchart TB
+    W["写入来源"] --> V["vCPU 写"]
+    W --> M["VMM 设备模拟写"]
+    W --> D["外部 DMA 写"]
+
+    V --> T["标脏手段（由配置与架构决定）"]
+    M --> T
+    T --> G1["S1 匿名页扫描标脏<br>读 pagemap 的 PM_FILE 位"]
+    T --> G2["S1 soft-dirty 标脏<br>读 pagemap bit55 + clear_refs(4)"]
+    T --> G3["S2 标脏：KVM dirty log (vCPU 写) + VMM AtomicBitmap (VMM 写)<br>HDBSS 是 S2 标脏的硬件加速"]
+
+    D --> X["当前 S1 / S2 标脏都未覆盖"]
+    G1 --> U["得到可收割的脏集"]
+    G2 --> U
+    G3 --> U
+    U --> S["按 snapshot type 输出"]
+    S --> I["incremental：写自 restore 以来的全部脏页<br>不需要 CLEAR"]
+    S --> C["soft-dirty：写自上次 CLEAR 以来的脏页<br>写文件成功后需要 CLEAR（匿名页扫描标脏时不需要）"]
+    S --> F["full：写全部 guest RAM<br>不查询标脏结果<br>不需要 CLEAR"]</pre>
+<p>这张图是后文的主线：<strong>先覆盖写入来源，再选择观察点，最后按
+snapshot type 决定写出哪些页、收割后是否 CLEAR。</strong></p>
+<hr>
+<h2 id="业务操作层cube-快照操作的演进">3. 业务操作层：Cube
+快照操作的演进</h2>
+<p>三种 <code>SnapshotType</code> 的含义见 2.3 节。本节看 Cubelet
+的各个操作分别选用哪一种，以及支持 S2 标脏前后的底层实现的变化。</p>
+<p>本节反复用到三个与“底镜像”有关的概念，先用一条时间线说明前两个：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line">从普通模板冷启动：没有 restore 镜像，上一份快照一开始为空</span><br><span class="line">      Create VM X├─ Commit #1 ──► full：没有底镜像，新建空文件写入全部内存，生成 Z1（此后上一份快照 = Z1）</span><br><span class="line">                 ├─ Commit #2 ──► soft-dirty：以 Z1 为底（内容仍接近全量）</span><br><span class="line">                 │      └─ Commit #3 起 ──► soft-dirty：真正的逐轮增量</span><br><span class="line">                 └─ Pause ──► full：没有 restore 镜像，新建空文件写入全部内存，生成 P；VM 销毁</span><br><span class="line">                        └─ Resume ──► 新 VM 以 P 为 restore 镜像，上一份快照 = P</span><br><span class="line">                               ├─ Commit #1 ──► soft-dirty：以 P 为底（真正的增量）</span><br><span class="line">                               └─ Pause ──► incremental：以 P 为底写自 restore 以来的全部脏页，生成 P2；VM 销毁</span><br><span class="line"></span><br><span class="line">restore 镜像 = S0（VM 这一次启动时从哪份镜像恢复的，Commit 不会改变它；</span><br><span class="line">                 来源是 Create 时的用户快照 / app snapshot 模板，或 Resume、Rollback 所用的快照）</span><br><span class="line">                 │</span><br><span class="line">      Create VM Y├─ guest 写了页 A ──► Commit #1 ──► soft-dirty，以 S0 为底，生成 S1（上一份快照 = S1）</span><br><span class="line">                 ├─ guest 写了页 B ──► Commit #2 ──► soft-dirty，以 S1 为底，生成 S2（上一份快照 = S2）</span><br><span class="line">                 └─ ...</span><br><span class="line">                 └─ Pause ──► incremental，以 S0 为底写自 restore 以来的全部脏页，生成 P；VM 销毁</span><br><span class="line">                       └─ Resume ──► 新 VM 以 P 为 restore 镜像，上一份快照 = P</span><br><span class="line">             任一运行中的 VM（包括冷启动后已有快照的 VM）── Rollback 到快照 R ──► 不写快照，当前状态丢弃；</span><br><span class="line">                   新 VM 以 R 为 restore 镜像，上一份快照 = R</span><br><span class="line">                             └─ Commit #1 ──► soft-dirty，以 R 为底（真正的增量）</span><br></pre></td></tr></table></figure>
+<ul>
+<li><p><strong>restore 镜像（也就是上述的 为底
+）</strong>：沙箱<strong>上一次 restore 时所用的镜像</strong>，即图中的
+S0。</p></li>
+<li><p><strong>上一份快照</strong>：沙箱<strong>当前绑定的快照</strong>，即图中随
+Commit 前进的 S1、S2。Commit 优先以它为底发
+<code>soft-dirty</code>；Rollback 后指向回滚目标。</p></li>
+<li><p><strong>自己的内存卷（磁盘，非内存）</strong>：restore
+镜像在某种部署方式下的落点，是 Create
+时为沙箱单独铸造的一块<strong>磁盘卷</strong>，里面存放的是 guest RAM
+的镜像文件，不是运行时的内存；运行中的 VM 以它为底做
+<code>MAP_PRIVATE</code> 映射。内存卷只在下列情况下存在：</p></li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Create 的方式</th>
+<th style="text-align: left;">是否有自己的内存卷</th>
+<th style="text-align: left;">原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">跨节点 Resume（导入 pause 包）</td>
+<td style="text-align: left;">有</td>
+<td style="text-align: left;">pause
+包的内存被导入到这块沙箱私有的盘上，本地没有 pause catalog 可用</td>
+</tr>
+<tr>
+<td style="text-align: left;">同节点 S3 后端的 pause-resume 克隆</td>
+<td style="text-align: left;">有</td>
+<td style="text-align: left;">从 pause 快照克隆出沙箱私有盘</td>
+</tr>
+<tr>
+<td style="text-align: left;">XFS 后端从 app snapshot 模板启动</td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">直接以模板 catalog 里的内存对象做
+<code>MAP_PRIVATE</code> 映射，不为沙箱另铸私有盘</td>
+</tr>
+<tr>
+<td style="text-align: left;">XFS 后端的 Resume</td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">同节点保留 pause catalog，直接以 pause
+快照的内存卷对象做 <code>MAP_PRIVATE</code> 映射</td>
+</tr>
+</tbody>
+</table>
+<p>Cubelet 写快照时按下面的顺序逐档尝试，决定发哪种 snapshot
+type（每行从左往右读，前一档不满足才看下一档）：</p>
+<p><strong>⬆ 图 3-1：Cubelet 为 Commit / Pause 选用 snapshot type
+的顺序</strong></p>
+<pre class="mermaid">flowchart TB
+    subgraph CM["Commit：按顺序尝试"]
+        direction LR
+        C1["上一份快照还在？"] -- 是 --> T1["soft-dirty<br>基于上一份快照"]
+        C1 -- 否 --> C2["restore 镜像或自己的内存卷还在？"] -- 是 --> T2["incremental<br>基于 restore 镜像"]
+        C2 -- 否 --> T3["full<br>基于空镜像文件"]
+    end
+    subgraph PA["Pause：按顺序尝试"]
+        direction LR
+        P1["restore 镜像还在？<br>（自己的内存卷 / 启动祖先 / catalog 基准）"] -- 是 --> T2b["incremental<br>基于 restore 镜像"]
+        P1 -- 否 --> T3b["full<br>基于空镜像文件"]
+    end
+    CM ~~~ PA</pre>
+<ul>
+<li>Create、Resume、Rollback、Destroy、热迁移不写快照，不涉及
+snapshot-type 类型选择。</li>
+<li><strong>Pause 从不选 <code>soft-dirty</code></strong>：它固定以
+restore 镜像为底，所以只会落在 <code>incremental</code> 或
+<code>full</code>。</li>
+<li><strong>类型的选择与标脏后端无关</strong>。Cubelet 不关心 S2
+标脏是否启用，只看有没有可用的镜像；同一个 <code>soft-dirty</code>
+类型，S2 标脏下写出真正的逐轮增量，x86 的 S1
+标脏下第二轮起才是真增量，ARM64 的 S1
+标脏下每轮都退化为全部匿名页。这就是"接口名称不变，底层实现变"的具体含义。</li>
+</ul>
+<p>对应代码：Commit 走 <code>prepareCommitMemoryArtifact()</code>，Pause
+走 <code>preparePauseMemoryArtifact()</code>。</p>
+<h3 id="支持-s2-标脏之前的行为x86-基线">3.1 支持 S2 标脏之前的行为（x86
+基线）</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">操作</th>
+<th style="text-align: left;">选用的 snapshot type</th>
+<th style="text-align: left;">前置状态</th>
+<th style="text-align: left;">产物</th>
+<th style="text-align: left;">VM 去向</th>
+<th style="text-align: left;">脏页窗口</th>
+<th style="text-align: left;">标脏手段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Create（从普通模板启动）</strong></td>
+<td style="text-align: left;">不发快照</td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">新 VM 冷启动</td>
+<td style="text-align: left;">无基础镜像</td>
+<td style="text-align: left;">无。普通模板由镜像制作、不带内存快照，guest
+RAM 为 <code>MAP_ANONYMOUS</code>，<strong>第一次 Commit 必须为
+<code>full</code></strong>，拷贝 vmm
+全部内存到镜像中，不需要标脏。带内存快照的 app snapshot
+模板见下一行</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Create（从快照或 app snapshot
+模板）</strong></td>
+<td style="text-align: left;">不发快照</td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">新 VM 从快照恢复</td>
+<td style="text-align: left;">自本次恢复起</td>
+<td style="text-align: left;">以来源快照或 app snapshot 模板的内存为底的
+<code>MAP_PRIVATE</code>
+文件页映射。这份来源就是“上一份快照”，<strong>第一次 Commit 以它为底发
+<code>soft-dirty</code></strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Commit</strong></td>
+<td style="text-align: left;">三种都可能，按顺序逐档尝试，见 ⬆ 图
+3-1</td>
+<td style="text-align: left;"><code>RUNNING</code></td>
+<td style="text-align: left;">用户快照 <code>snap-*</code></td>
+<td style="text-align: left;"><strong>继续运行</strong></td>
+<td style="text-align: left;">自上一次 Commit 重新武装起</td>
+<td style="text-align: left;"><strong><code>soft-dirty</code></strong>：写
+<code>anon ∩ bit55</code>，再写 <code>clear_refs(4)</code>
+开启下一轮；上份快照丢失时降级为匿名页累计</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Pause</strong></td>
+<td style="text-align: left;"><code>incremental</code> 或
+<code>full</code>，见 ⬆ 图 3-1</td>
+<td style="text-align: left;"><code>RUNNING</code> →
+<code>PAUSING</code></td>
+<td style="text-align: left;">pause 快照</td>
+<td style="text-align: left;"><strong>销毁</strong></td>
+<td style="text-align: left;">自 restore 以来被写过的全部页</td>
+<td style="text-align: left;"><strong>匿名页扫描标脏</strong>：写全部
 <code>PM_FILE=0</code> 的页，不清位</td>
 </tr>
 <tr>
-<td>Resume</td>
-<td><code>PAUSED</code></td>
-<td>无</td>
-<td>新 VM 从 pause 快照 restore</td>
-<td>自本次 restore 起</td>
-<td>新的文件底 <code>MAP_PRIVATE</code>，匿名页集合与 soft-dirty
-窗口都从空开始</td>
+<td style="text-align: left;"><strong>Resume</strong></td>
+<td style="text-align: left;">不发快照</td>
+<td style="text-align: left;"><code>PAUSED</code></td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">新 VM 从 pause 快照恢复</td>
+<td style="text-align: left;">自本次恢复起</td>
+<td style="text-align: left;">映射为
+<code>MAP_PRIVATE</code>文件页，集合与窗口从空开始</td>
 </tr>
 <tr>
-<td>Rollback</td>
-<td><code>RUNNING</code></td>
-<td>无</td>
-<td>从目标 <code>snap-*</code> 重建 VM</td>
-<td>自本次 restore 起</td>
-<td>同 Resume</td>
+<td style="text-align: left;"><strong>Rollback</strong></td>
+<td style="text-align: left;">不发快照</td>
+<td style="text-align: left;"><code>RUNNING</code></td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">从目标 <code>snap-*</code> 重建 VM</td>
+<td style="text-align: left;">自本次恢复起</td>
+<td style="text-align: left;">同 Resume。不写快照：Rollback
+的目的就是丢弃当前 VM 状态、回到目标快照，无需保存</td>
 </tr>
 <tr>
-<td>热迁移</td>
-<td><code>RUNNING</code></td>
-<td>无</td>
-<td>继续运行</td>
-<td>迁移自己的迭代窗口</td>
-<td>legacy KVM dirty-log（<code>dirty_log=on</code>），每轮
-<code>KVM_GET_DIRTY_LOG</code> 清位并重新写保护；与快照用的 S1
-手段无关</td>
+<td style="text-align: left;"><strong>热迁移</strong></td>
+<td style="text-align: left;">不发快照</td>
+<td style="text-align: left;"><code>RUNNING</code></td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">继续运行</td>
+<td style="text-align: left;">迁移迭代窗口</td>
+<td style="text-align: left;">legacy KVM dirty-log，每轮
+<code>KVM_GET_DIRTY_LOG</code> 清位；与快照的 S1 标脏手段无关</td>
 </tr>
 <tr>
-<td>Destroy</td>
-<td>任意</td>
-<td>无</td>
-<td>销毁</td>
-<td>结束</td>
-<td>无</td>
+<td style="text-align: left;"><strong>Destroy</strong></td>
+<td style="text-align: left;">不发快照</td>
+<td style="text-align: left;">任意</td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">销毁</td>
+<td style="text-align: left;">结束</td>
+<td style="text-align: left;">无</td>
 </tr>
 </tbody>
 </table>
-<p><strong>ARM64 上的差别</strong>：ARM64 内核没有
-<code>CONFIG_MEM_SOFT_DIRTY</code>，表中凡是 soft-dirty
-的地方都退化为匿名页扫描的累计语义。Commit 每轮重写自 restore
-以来的全部匿名页，而不是只写本轮增量；因为不再调用
-<code>clear_refs(4)</code>，也就没有整进程写保护和 KVM
-拆映射的代价。Pause 本来就是匿名页扫描，不受影响。</p>
-<p><strong>S2 之后</strong>：表中基于 pagemap 和 soft-dirty
-的标脏手段全部由 <strong>KVM S2 dirty-log +
-<code>AtomicBitmap</code></strong> 取代。vCPU 的写由 KVM 记在 stage-2
-dirty bitmap，VMM 设备模拟的写由 <code>AtomicBitmap</code>
-记录，收割时取两张位图的并集。累计集（Pause 的
-<code>incremental</code>）只 GET 不 CLEAR；逐轮增量（Commit 的
-<code>soft-dirty</code>）写文件成功后 CLEAR，开启下一轮。Cubelet 发给
-hypervisor 的 snapshot type
-名称不变，变的只是背后的实现。两点例外：<code>full</code>
-不涉及标脏；热迁移仍用 KVM dirty-log，但它和 S2
-共用同一份位图，所以两者互斥。HDBSS 是 S2
-之上的硬件加速，接口和语义不变。后文先解释写路径与页表（第 3～5
-节），再分别展开 host S1、KVM S2 和 HDBSS（第 6～8 节）。</p>
+<p><strong>ARM64 在 S1 标脏时代的痛点：</strong> ARM64 内核没有启用
+<code>CONFIG_MEM_SOFT_DIRTY</code>，因此上表中所有
+<code>soft-dirty</code>
+都会退化为<strong>匿名页扫描标脏</strong>的累计语义。导致连续 Commit
+时<strong>每轮都要重写自恢复以来的全部匿名页</strong>，进而导致<strong>快照体积线性增长、磁盘消耗大、打快照耗时长</strong>。不过由于不调用
+<code>clear_refs(4)</code>，也避免了整进程写保护和 KVM
+拆映射的代价。</p>
+<h3 id="支持-s2-标脏之后的变化">3.2 支持 S2 标脏之后的变化</h3>
+<ul>
+<li>表中基于 pagemap 的匿名页扫描标脏和 soft-dirty 标脏全部由
+<strong>KVM S2 标脏（dirty-log + <code>AtomicBitmap</code>）</strong>
+取代。</li>
+<li><strong><code>incremental</code>（Pause，以及上一份快照丢失时的
+Commit）</strong>：不开新窗口，只 GET 不 CLEAR；对 Pause 来说 VM
+随即销毁，更没有清脏与刷 TLB 的必要。</li>
+<li><strong><code>soft-dirty</code>（如
+Commit）</strong>：快照文件写入成功后执行 CLEAR，snapshot 完成后
+vmm会继续运行，开启下一轮增量标脏。</li>
+<li><strong>两点例外</strong>：
+<ul>
+<li><p><code>full</code> 这个 snapshot type
+用于从普通模板冷启动后的第一次快照，或找不到任何可用镜像时的回退，所以依然必须全量写出，跟标脏无关。</p></li>
+<li><p>热迁移仍使用 KVM dirty-log，因与 S2
+标脏共用同一份位图，<strong>两者互斥</strong>。</p></li>
+</ul></li>
+<li><strong>HDBSS</strong>：是 S2
+标脏之上的硬件加速，对外接口和语义不变。</li>
+</ul>
 <hr>
-<h2 id="s1-s2-说的是哪一层页表">3. S1 / S2 说的是哪一层页表</h2>
-<p>“S1 / S2 标脏”是 Cube
-沿用下来的叫法，指的是<strong>观察点落在哪一层页表</strong>：</p>
+<h2 id="机制深潜从-host-s1-到-kvm-s2-与-hdbss">4. 机制深潜：从 Host S1
+到 KVM S2 与 HDBSS</h2>
+<h3 id="host-s1-标脏通过-vmm-进程页表反推脏页">4.1 Host S1 标脏：通过
+VMM 进程页表反推脏页</h3>
+<p>Host S1 标脏有两种基于 <code>/proc/self/pagemap</code>
+的观察方式：</p>
 <table>
 <colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
 </colgroup>
 <thead>
 <tr>
-<th>叫法</th>
-<th>观察点</th>
-<th>页表关系</th>
-<th>能看见什么</th>
+<th style="text-align: left;">项目</th>
+<th style="text-align: left;">匿名页扫描标脏（<code>pagemap_anon</code>）</th>
+<th style="text-align: left;">soft-dirty 标脏</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>host S1</td>
-<td>VMM 进程页表</td>
-<td>HVA → HPA</td>
-<td>guest 写通过 CoW 副作用间接可见；VMM 写直接可见</td>
+<td style="text-align: left;"><strong>观察依据</strong></td>
+<td style="text-align: left;"><code>PM_FILE</code> 位（file-backed →
+anonymous 的 CoW 结果）</td>
+<td style="text-align: left;">PTE bit 55</td>
 </tr>
 <tr>
-<td>guest S2</td>
-<td>KVM stage-2 页表</td>
-<td>IPA → HPA</td>
-<td>vCPU 写；VMM 写看不见</td>
+<td style="text-align: left;"><strong>判定条件</strong></td>
+<td style="text-align: left;"><code>swapped \|\| (present &amp;&amp; !PM_FILE)</code></td>
+<td style="text-align: left;"><code>anon ∩ bit55</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>能否逐轮清零</strong></td>
+<td style="text-align: left;">不能</td>
+<td style="text-align: left;">能，向 <code>/proc/self/clear_refs</code>
+写入 <code>4</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>扫描复杂度</strong></td>
+<td style="text-align: left;">O(总内存)，每页读 8 字节</td>
+<td style="text-align: left;">O(总内存)，每页读 8 字节</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>对页表的影响</strong></td>
+<td style="text-align: left;">只读状态，不重新写保护、不
+unmap（优势）</td>
+<td style="text-align: left;">清位时重新写保护全部 PTE、触发 KVM unmap
+与 TLB 刷新（劣势）</td>
 </tr>
 </tbody>
 </table>
-<p>guest 自己的 stage-1（guest VA →
-IPA）<strong>不是</strong>这里的观察点。所以更准确的说法是 <strong>host
-S1 / guest S2</strong>，而不是“guest 的 stage-1 / stage-2”。</p>
-<hr>
-<h2 id="vmm-中的三种写场景">4. VMM 中的三种写场景</h2>
-<p>同一批物理页会同时出现在两个地址空间里：</p>
-<ul>
-<li>KVM 通过 memslot 把它映射进 guest 的 IPA 空间；</li>
-<li>VMM 通过 <code>mmap</code> 把它映射进自己的进程地址空间（冷启动是
-<code>MAP_PRIVATE | MAP_ANONYMOUS</code>，快照恢复是以快照文件为底的
-<code>MAP_PRIVATE</code>）。</li>
-</ul>
-<p><strong>图 1：同一批物理页的三种写路径</strong></p>
-<pre class="mermaid">flowchart LR
-  GVA["guest VA"] -->|"guest stage-1"| IPA["IPA"]
-  IPA -->|"KVM stage-2"| HPA["HPA<br>同一批物理页"]
-  HVA["HVA"] -->|"host stage-1<br>VMM 进程页表"| HPA
-  DEV["直通设备 DMA"] -->|"SMMU"| HPA</pre>
-<p>于是写 guest RAM 有三条路径：</p>
-<ol type="1">
-<li><strong>vCPU 写</strong>：guest VA → guest stage-1 → IPA → KVM
-stage-2 → HPA；</li>
-<li><strong>VMM 写</strong>：HVA → host stage-1 → HPA；</li>
-<li><strong>直通设备写</strong>：设备 DMA → SMMU → HPA。</li>
-</ol>
-<p>一个 VMM 中三种写场景都可能出现，所以理论上的完整脏集是：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">dirty = guest 内访存脏页 + VMM 进程脏页 + 直通设备脏页（SMMU）</span><br></pre></td></tr></table></figure>
-<p>当前 Cube 的增量标脏只覆盖前两条。带 VFIO / vDPA / vhost-user 等外部
-DMA 设备时，S2 会被门禁关闭；但回退 S1 也看不见
-DMA。<strong>带直通设备的沙箱当前不能靠 S1/S2
-位图得到正确的增量快照</strong>，只能用全量保存。</p>
-<hr>
-<h2 id="cube-中的-virtio">5. Cube 中的 virtio</h2>
-<p>Cube 目前没有设备直通的增量标脏，只支持 virtio
-类型设备的增量标脏。virtio 是半虚拟化 I/O 框架：<strong>guest
-内是前端驱动，VMM 内是设备模拟后端</strong>，双方通过位于 guest RAM 的
-virtqueue 协作。它没有真实 DMA 控制器和 SMMU。</p>
-<p>以 virtio-net RX（收包）为例：</p>
-<ol type="1">
-<li>guest 前端分配收包 buffer，把其 IPA 填进描述符；</li>
-<li>更新 avail 环并 kick doorbell；</li>
-<li>VMM 后端取出描述符，按 IPA 换出 HVA；</li>
-<li>把包写进 HVA 指向的 guest RAM，并标脏；</li>
-<li>回填 used 环并注入中断；</li>
-<li>guest 前端读 used 环，取走收到的包。</li>
-</ol>
-<p>整个流程如图 2 所示。</p>
-<p><strong>图 2：virtio-net RX 的协作流程</strong></p>
-<pre class="mermaid">flowchart TB
-  subgraph G["guest 内 · 前端 Frontend（virtio-net 驱动）"]
-    direction LR
-    FE["virtio-net 前端驱动<br>① 分配收包 buffer<br>填描述符（IPA）<br>② 更新 avail 环<br>敲 doorbell<br>⑥ 读 used 环<br>取走收到的包"]
-    VQ[("virtqueue<br>guest RAM<br>描述符表<br>avail / used 环")]
-  end
-
-  subgraph V["VMM 内 · 后端 Backend（设备模拟，host 用户态进程）"]
-    direction LR
-    TAP["tap<br>宿主侧网络包"]
-    BE["virtio-net 后端<br>③ 取描述符<br>IPA → HVA<br>④ 写 HVA → 标脏<br>⑤ 回填 used 环<br>注入中断"]
-  end
-
-  FE -->|"填 IPA / avail<br>敲 doorbell"| VQ
-  VQ -->|"后端读描述符"| BE
-  TAP -->|"网络包输入"| BE
-  BE -->|"回填 used / 中断"| VQ
-  VQ -->|"前端读 used"| FE
-
-  classDef g fill:#eef6ff,stroke:#60a5fa,color:#1e3a5f
-  classDef v fill:#f0fdf4,stroke:#4ade80,color:#14532d
-  classDef q fill:#fff4e5,stroke:#d97706,color:#7c3f00
-  class FE g
-  class TAP,BE v
-  class VQ q</pre>
-<p>图中前端是 guest 内的 virtio-net 驱动，后端是 VMM
-内的设备模拟，virtqueue 位于 guest RAM。第 ④ 步是 VMM 写 guest RAM
-的关键：<code>RxVirtio::process_desc_chain()</code> 用
-<code>readv</code> 把包读进 HVA 指向的 guest buffer。这一步是 VMM
-进程写自己的虚拟内存，写完需要标脏；具体用什么方式标脏，第 7
-节展开。</p>
-<p>TX（发包）方向相反：guest 前端已经把数据写进 TX buffer，并把 buffer
-的 IPA 填进描述符、更新 avail 环；VMM 后端从 avail 环取出描述符，按 IPA
-换出 HVA，再把包数据从这块 HVA 读出发往
-tap（<code>TxVirtio::process_desc_chain()</code> 把指向 HVA 的 iovec
-交给 <code>writev(tap)</code>）。这条路上 VMM 只读 guest RAM，不向 TX
-数据 buffer 写入新数据，所以 TX 数据 buffer 不产生“VMM 写 guest
-RAM”的脏页。VMM 仍然会回填 used 环，这属于 VMM 对 guest RAM
-的普通写。</p>
-<p>不同数据来源对应到写路径：</p>
-<table>
-<thead>
-<tr>
-<th>环境 / 设备</th>
-<th>谁写 guest RAM</th>
-<th>属于哪种场景</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>guest 内 vCPU 写内存</td>
-<td>vCPU</td>
-<td>guest 访存</td>
-</tr>
-<tr>
-<td>virtio-net RX</td>
-<td>VMM 后端</td>
-<td>VMM 访存</td>
-</tr>
-<tr>
-<td>virtio-vsock RX</td>
-<td>VMM 后端</td>
-<td>VMM 访存</td>
-</tr>
-<tr>
-<td>virtio-blk 读盘</td>
-<td>VMM 后端</td>
-<td>VMM 访存</td>
-</tr>
-<tr>
-<td>virtio-net TX 的数据 buffer</td>
-<td>guest 前端</td>
-<td>guest 访存</td>
-</tr>
-<tr>
-<td>直通设备 DMA</td>
-<td>设备 / SMMU</td>
-<td>直通设备访存</td>
-</tr>
-</tbody>
-</table>
-<p>所以，无设备直通的 VMM，标脏只要完整覆盖 <strong>guest 访存 + VMM
-进程访存</strong> 两者即可。能覆盖这两者的方式有两种：</p>
-<ul>
-<li><strong>完全的 VMM host S1 进程标脏</strong>：guest 的写通过 CoW 由
-host S1 标脏，VMM 的写由 host S1 直接标脏；</li>
-<li><strong>KVM S2 标脏 + VMM 侧补标</strong>：guest 的写由 KVM 的
-stage-2 标脏，VMM 的写单独补标。</li>
-</ul>
-<p>需要注意，第二种方式里的“VMM 侧补标”不是再扫一遍 host S1 页表，而是
-VMM 自己维护一张位图，在写 guest RAM 的地方显式置位，第 7.3 节展开。</p>
-<hr>
-<h2 id="完全的-vmm-host-s1-进程标脏">6. 完全的 VMM host S1 进程标脏</h2>
-<h3 id="两种手段在页表里是怎样形成的">6.1
-两种手段在页表里是怎样形成的</h3>
-<p>第 1 节已经说明了两种手段各读什么、得到什么集合。Cube 的 S1
-标脏并不是让 KVM 在 host 页表里打一个硬件 dirty 位，而是读取 host
-页表的两种副作用：<code>PM_FILE</code> 位来自 CoW，soft-dirty
-位来自缺页处理。这一节看它们是怎样形成的，以及代价从哪里来。</p>
-<h3 id="匿名页标脏cow-留下的痕迹">6.2 匿名页标脏：CoW 留下的痕迹</h3>
-<p>快照恢复时，guest RAM 是“以快照文件为底的 <code>MAP_PRIVATE</code>
-文件映射”，初始 PTE 指向只读的快照文件页。guest 第一次写某一页时：</p>
-<p><strong>图 3：S1 的 CoW 桥梁</strong></p>
-<pre class="mermaid">flowchart TB
-  GW["guest 写 IPA"] -->|"stage-2 fault"| KVM["KVM 缺页处理"]
-  VMM["VMM 写 HVA"] --> PTE
-  KVM -->|"按 HVA 以写意图取页"| PTE["VMM 进程页表<br>MAP_PRIVATE 文件页"]
-  PTE -->|"CoW"| ANON["新的匿名页<br>PM_FILE=0"]
-  ANON -->|"建立 stage-2 可写映射"| GW
-  ANON -.->|"副作用"| PAGEMAP["/proc/self/pagemap<br>匿名页标记 / soft-dirty"]</pre>
-<ol type="1">
-<li>guest 写触发 stage-2 fault，进入 KVM；</li>
-<li>KVM 要建立 stage-2 映射，得沿 VMM 进程页表把 HVA 解析成
-HPA，并以写意图取页；</li>
-<li>VMM 侧还是只读文件页，写意图触发 CoW：分配匿名页、复制文件内容、VMM
-PTE 改为指向匿名页；</li>
-<li>KVM 拿到新的 HPA，建立可写的 stage-2 映射，guest 重试写。</li>
-</ol>
-<p>第 3 步的副作用是永久的：VMM 进程的 PTE 从文件页变成了匿名页。之后
-guest 再写同一页，stage-2 映射已经可写，不再走
-CoW；但“匿名页”的标记还在。所以扫描 <code>/proc/self/pagemap</code>
-时，可以用下面的条件判断“自 restore 以来被写过”：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">swapped || (present &amp;&amp; !PM_FILE)</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>present &amp;&amp; !PM_FILE</code>：内存中的匿名页；</li>
-<li><code>swapped</code>：被换出的匿名页；</li>
-<li><code>present &amp;&amp; PM_FILE</code>：仍指向快照文件的页，跳过；</li>
-<li>无 PTE：跳过。</li>
-</ul>
-<p>这个集合是累计语义，服务
-<code>incremental</code>（Pause）。它成立的前提是<strong>以快照文件为底恢复</strong>；冷启动的
-<code>MAP_ANONYMOUS</code>
-从一开始就是匿名页，不能拿“匿名”当增量判据。</p>
-<h3 id="soft-dirty-标脏给累计集划时间窗口">6.3 soft-dirty
-标脏：给累计集划时间窗口</h3>
-<p><code>pagemap_anon</code> 只能回答“自 restore 以来是否变过”。如果 VM
-持续运行、反复 Commit，就需要“自上次 Commit 以来是否写过”。</p>
-<p>在支持 <code>CONFIG_MEM_SOFT_DIRTY</code> 的内核上，Cube 向
-<code>/proc/self/clear_refs</code> 写 <code>4</code>（机制见内核文档 <a target="_blank" rel="noopener" href="https://docs.kernel.org/admin-guide/mm/soft-dirty.html">soft-dirty.rst</a>）：</p>
-<ol type="1">
-<li>清掉 VMM 进程所有 PTE 的 soft-dirty 位；</li>
-<li>把这些 PTE 重新设为只读（soft-dirty 靠写 fault 捕获写）；</li>
-<li>发一次覆盖整个进程地址空间的 MMU notifier 通知，并 flush TLB。</li>
-</ol>
-<p>之后被写过的页会重新置上 bit55。Cube 取
-<code>anon ∩ bit55</code>，得到这一轮的增量；写完快照后再写一次
-<code>clear_refs(4)</code>，开启下一轮。</p>
-<p><strong>ARM64 上没有
-soft-dirty</strong>：<code>CONFIG_MEM_SOFT_DIRTY</code> 依赖
-<code>HAVE_ARCH_SOFT_DIRTY</code>，ARM64 没有选择它。所以在 ARM64
-上，<code>soft-dirty</code> 请求会退化成 <code>pagemap_anon</code>：每轮
-commit 都把“自 restore
-以来已变成匿名页”的全部内容再写一遍到快照文件，而不是只写本轮新写过的页。也就是说，在没有
-S2 之前，ARM 上每次 commit
-都要<strong>把所有匿名页的内容存到快照文件中，没法只存增量修改的页</strong>。</p>
-<p>注意，这不是“每轮把内存重新映射回文件页”。文件页 → 匿名页的 CoW
-是单向的：页一旦被写就成了匿名页，commit
-只是把这些页的内容写到快照文件，并不会改 VMM
-进程的页表，匿名页也不会变回文件页。只有重新 restore（新的
-<code>MAP_PRIVATE</code>
-文件映射）才会让所有页重新回到文件页状态。正因为匿名页标记没有“每轮清零”的手段，它只能表达“自
-restore 以来”的累计语义；x86 的 soft-dirty 位则可以用
-<code>clear_refs(4)</code>
-每轮清零，所以能表达逐轮增量。退化后的快照仍然是正确的（累计集是本轮增量的超集），代价是写放大随
-VM 运行时间增长。</p>
-<p>所以在 ARM64 上，S1 只能做
-<code>incremental</code>（Pause）这种累计语义的快照；要拿到逐轮增量，只能靠第
-7 节的 KVM S2：KVM 位图用 <code>KVM_CLEAR_DIRTY_LOG</code> 清、VMM
-位图用 <code>get_and_reset()</code> 清，两张位图都能每轮清零，不依赖
-soft-dirty。</p>
-<h3 id="两种-s1-方式的代价">6.4 两种 S1 方式的代价</h3>
-<p>两种手段读什么、得到什么集合，第 1
-节的对比表已经列出；这里只看代价。S1 的代价主要来自两点：</p>
-<ul>
-<li><strong>扫描成本与总内存成正比</strong>：<code>pagemap</code> 扫描和
-<code>clear_refs</code> 的页表遍历都是 O(total RAM)。</li>
-<li><strong><code>clear_refs(4)</code>
-之后的重新缺页</strong>：它会把进程里每个 present 的 host PTE 用
-<code>pte_wrprotect()</code> 重新写保护，并向 KVM 发出覆盖整个地址空间的
-MMU notifier 通知。KVM 收到通知后不是只刷 TLB，而是把这段地址对应的
-stage-2 页表项清掉（unmap）。所以提交快照之后，guest
-哪怕只是只读一个页，也要重新走一次 stage-2 fault，由 KVM 按 host
-页表重建映射。</li>
-</ul>
-<p>第二点只发生在 soft-dirty 路径上。ARM64 不支持 soft-dirty，只走纯
-<code>pagemap_anon</code>，它只读
-pagemap、不改任何页表，所以不拆映射、没有 commit
-后的重新缺页；代价只剩下每次都写所有匿名页，随着 commit
-次数增加，每轮写入量越来越大。</p>
-<p><a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/pull/2567">PR
-#2567</a> 的提交说明给出了一组端到端数据，对照着看 S1 的问题和 S2
-的收益：</p>
-<table>
-<colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-</colgroup>
-<thead>
-<tr>
-<th>场景</th>
-<th>旧方案</th>
-<th>S2 manual dirty-log</th>
-<th>原因</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Commit 后 256 MiB 冷读</td>
-<td>S1 <code>soft-dirty</code>：141.01 ms / 88.4k 次
-<code>pf_fixed</code></td>
-<td>0.95 ms / 15.9k 次</td>
-<td><code>clear_refs(4)</code> 经 MMU notifier 让 KVM 清掉全部 stage-2
-页表项，commit 后只读访问也要重新缺页，约 150 倍</td>
-</tr>
-<tr>
-<td>2 GiB 一次 Commit 的元数据开销</td>
-<td>S1 <code>soft-dirty</code>：约 20.83 ms</td>
-<td>提交说明未给同规模数字；仓库文档参考值：位图拷贝约 0.07 ms（2
-GiB），清位开销与脏页数相关（32 MiB 脏页约 0.5 ms）</td>
-<td>S1 要扫全量 pagemap，并遍历页表清 soft-dirty 位</td>
-</tr>
-<tr>
-<td>768 MiB 一次 Pause 的元数据开销</td>
-<td>S1 <code>pagemap_anon</code>：约 12.52 ms</td>
-<td>manual 模式 <code>KVM_GET_DIRTY_LOG</code> 只拷位图：约 0.075
-ms（768 MiB，与第 4 行是同一测量）</td>
-<td>S1 的 pagemap 扫描与总内存成正比</td>
-</tr>
-<tr>
-<td>768 MiB 脏页的 Pause 重新写保护</td>
-<td>legacy <code>KVM_GET_DIRTY_LOG</code>：7.79 ms</td>
-<td>manual 模式跳过重新写保护：0.075 ms</td>
-<td>Pause 拍完即销毁 VM，清位、重新写保护、flush TLB 都是白做</td>
-</tr>
-</tbody>
-</table>
+<h4 id="pagemap_anon-标脏-的形成路径与局限"><code>pagemap_anon 标脏</code>
+的形成路径与局限</h4>
+<p>快照恢复时，VMM 以快照文件为底建立 <code>MAP_PRIVATE</code>
+映射。无论是 vCPU 写还是 VMM 写，第一次写入都会触发
+CoW，将文件页变为匿名页：</p>
+<pre class="mermaid">sequenceDiagram
+    participant G as guest vCPU
+    participant K as KVM Stage-2 fault
+    participant H as host MM / VMM PTE
+    G->>K: 写 IPA，触发 Stage-2 fault
+    K->>H: 按 HVA 以写意图取页（GUP，带 FOLL_WRITE）
+    H->>H: CoW：分配匿名页，复制文件页内容
+    H->>H: PTE 改为指向匿名页并置可写（file-backed → anonymous）
+    H-->>K: 返回该匿名页的 pfn
+    K->>K: 建立可写 Stage-2 映射
+    K-->>G: 返回 guest，重试写入
+    Note over H: 此刻 pagemap 中该页 PM_FILE=0，pagemap_anon 即可观察到</pre>
 <blockquote>
-<p>数字取自 PR #2567 的提交说明（对应 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/issues/2560">issue
-#2560</a> 的测量），不是同一台机器的横向压测，用于说明量级。第 2 行 S2
-列的 0.07 ms 和 0.5 ms 取自仓库文档
-<code>hypervisor/docs/snapshot_restore.md</code>，提交说明没有 2 GiB
-Commit 规模下的 S2 数字；第 3、4 行 S2 列的 0.075 ms 是同一个测量，即
-768 MiB 脏页、Pause 场景下 manual 模式 <code>KVM_GET_DIRTY_LOG</code>
-只拷位图的耗时。</p>
+<p><strong>注意</strong>：<code>pagemap_anon</code> 是基于 CoW
+副作用的<strong>覆盖性判据，不是完美的真实写入 oracle</strong>。例如
+async page fault 的特定回退路径可能以 <code>FOLL_WRITE</code> pin
+页面触发 CoW；ZERO_PAGE 等特殊页也需谨慎处理。因此它适合做 S2
+脏集的交叉覆盖检查，不应作为逐页真实写入的绝对标准。</p>
+</blockquote>
+<h4 id="soft-dirty-标脏-的时间窗口与性能代价"><code>soft-dirty 标脏</code>
+的时间窗口与性能代价</h4>
+<pre class="mermaid">stateDiagram-v2
+    [*] --> Armed: clear_refs(4)
+    Armed: 全部 PTE soft-dirty=0 且重新写保护
+    Armed: MMU notifier 覆盖整个进程地址范围
+    Armed: KVM 清掉全部 Stage-2 页表项（unmap）并刷 TLB
+    Armed --> Dirty: 页面写入触发 Stage-2 / host 写 fault
+    Dirty: PTE soft-dirty=1
+    Dirty --> Harvest: 读取 pagemap bit 55
+    Harvest --> Armed: 下一轮 clear_refs(4)</pre>
+<p><code>clear_refs(4)</code> 不只是清零一个 bit，它还对 PTE
+写保护并通过 MMU notifier 通知 KVM，可能导致 Stage-2 映射失效，使 Commit
+后即便是只读访问也可能触发重建 Stage-2
+映射的开销（具体行为取决于内核/KVM 的 MMU notifier 路径）。ARM64
+因未启用 <code>HAVE_ARCH_SOFT_DIRTY</code>，无法在 S1
+使用该机制，但这<strong>不代表 ARM64 的 KVM S2 dirty log
+不能逐轮写出增量</strong>。</p>
+<hr>
+<h3 id="kvm-s2-标脏kvm-dirty-bitmap-vmm-atomicbitmap">4.2 KVM S2
+标脏：KVM dirty bitmap + VMM <code>AtomicBitmap</code></h3>
+<p>启用 KVM dirty logging 后，KVM 对需要跟踪的 Stage-2
+映射实施写保护。vCPU 第一次写入触发 Stage-2 permission fault，KVM 置位
+dirty bitmap 并恢复写权限。</p>
+<pre class="mermaid">flowchart TB
+    subgraph CPU["vCPU 写入"]
+        G["guest 指令写 RAM"] --> F["KVM Stage-2 fault"]
+        F --> KB["KVM memslot dirty bitmap"]
+    end
+    subgraph DEV["VMM 设备模拟写入"]
+        RX["virtio-net / vsock RX"]
+        BLK["virtio-blk 读盘"]
+        RX --> VM["写 guest RAM 的 HVA"]
+        BLK --> VM
+        VM --> VB["VMM AtomicBitmap"]
+    end
+    KB --> OR["按页粒度 OR 合并"]
+    VB --> OR
+    OR --> SNAP["本轮可收割的 dirty set"]</pre>
+<h4 id="为什么需要-vmm-atomicbitmap以-virtio-net-rx-为例">为什么需要 VMM
+<code>AtomicBitmap</code>？（以 virtio-net RX 为例）</h4>
+<p>VMM 设备后端通过 HVA 直接写入 guest RAM，不会经过 KVM Stage-2
+fault。常规 <code>GuestMemory</code> 写接口可通过 <code>vm-memory</code>
+的 bitmap 自动标脏；绕过常规接口（如裸指针或
+<code>readv</code>）的路径必须显式标脏：</p>
+<pre class="mermaid">sequenceDiagram
+    participant FE as guest virtio-net frontend
+    participant Q as guest virtqueue
+    participant BE as VMM virtio-net backend
+    participant TAP as host tap
+    FE->>Q: 提交 RX buffer 描述符（IPA）并 kick
+    TAP->>BE: 收到网络包
+    BE->>Q: 读取描述符，将 IPA 映射到 HVA
+    BE->>BE: readv 将包写入 guest RAM
+    BE->>BE: 对实际写入范围标记 AtomicBitmap
+    BE->>Q: 更新 used ring 并通知 guest</pre>
+<p><em>(注：TX 方向 VMM 仅读取 payload，不因读取而标脏；但对 used
+ring、状态字段的写入仍属 VMM 写，需由写接口或显式标脏覆盖。)</em></p>
+<h4 id="s2-标脏的几种形式">S2 标脏的几种形式</h4>
+<p>S2 标脏都是让 KVM 在 Stage-2 记录 vCPU
+的写，但内核提供了几种不同的收割方式，差别主要在收割之后是否把页面重新写保护。基于写保护的
+dirty log 靠 Permission Fault 发现写入：一页被记录为脏之后 KVM
+会恢复它的写权限，之后的写不再
+fault，也就不会被再次记录；要让这一页能记录下一轮的写入，必须再把它写保护一次。几种形式的区别就在于这一步由谁、在什么时候做。</p>
+<table>
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">形式</th>
+<th style="text-align: left;">内核接口</th>
+<th style="text-align: left;">怎样收割</th>
+<th style="text-align: left;">收割后是否写保护</th>
+<th style="text-align: left;">Cube 是否使用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">legacy dirty bitmap</td>
+<td style="text-align: left;"><code>KVM_GET_DIRTY_LOG</code></td>
+<td style="text-align: left;">一次调用完成读位图、清位、写保护、TLB
+flush</td>
+<td style="text-align: left;">是，绑定在 GET 里，每次 GET 都做</td>
+<td style="text-align: left;">热迁移在未启用 manual 模式时使用</td>
+</tr>
+<tr>
+<td style="text-align: left;">manual dirty log</td>
+<td style="text-align: left;"><code>KVM_ENABLE_CAP(KVM_CAP_MANUAL_DIRTY_LOG_PROTECT2)</code>，配合
+<code>KVM_GET_DIRTY_LOG</code> 和 <code>KVM_CLEAR_DIRTY_LOG</code></td>
+<td style="text-align: left;">GET 只读位图；CLEAR 单独发出</td>
+<td style="text-align: left;">由 VMM 决定：发 CLEAR
+时按位图只写保护指定页，不发就不写保护</td>
+<td style="text-align: left;"><strong>是</strong>，快照默认使用</td>
+</tr>
+<tr>
+<td style="text-align: left;">dirty ring</td>
+<td style="text-align: left;"><code>KVM_CAP_DIRTY_LOG_RING</code></td>
+<td style="text-align: left;">vCPU 把脏页写进 per-vCPU 环形缓冲区，VMM
+消费</td>
+<td style="text-align: left;">取决于 ring 模式</td>
+<td style="text-align: left;">否。位图收割已经只需约 0.07 ms；ring
+面向高频的迁移轮询，长时间运行的沙箱填满 ring 会触发
+<code>KVM_EXIT_DIRTY_RING_FULL</code> 退出</td>
+</tr>
+</tbody>
+</table>
+<p>HDBSS 不是另一种模式，而是 bitmap/ring 模式下 vCPU
+侧标脏方式的硬件加速：写保护之后的页面保留 DBM，下一次写入由硬件直接把
+WC 提升为 WD 并记录 IPA，不再依赖 Permission
+Fault。它不改变上表中的任何接口，详见 4.3 节。</p>
+<h4 id="manual-dirty-log分离-get-与-clear">Manual dirty log：分离 GET 与
+CLEAR</h4>
+<p>Cube 选用的是 manual dirty
+log。<code>KVM_CAP_MANUAL_DIRTY_LOG_PROTECT2</code>
+允许把“读取位图”和“清位并重新武装”分离，避免 Pause
+场景下无意义的重新武装：</p>
+<table>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">操作</th>
+<th style="text-align: left;">作用</th>
+<th style="text-align: left;">是否改变 dirty 状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>KVM_GET_DIRTY_LOG</code></td>
+<td style="text-align: left;">将 KVM dirty bitmap 读到用户态</td>
+<td style="text-align: left;">manual 模式下只读，不清位</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>KVM_CLEAR_DIRTY_LOG</code></td>
+<td style="text-align: left;">清除指定 dirty
+bits，并重新写保护对应映射</td>
+<td style="text-align: left;">是</td>
+</tr>
+<tr>
+<td style="text-align: left;">VMM
+<code>AtomicBitmap::get_and_reset()</code></td>
+<td style="text-align: left;">取出 VMM 位图并清空已取出的位</td>
+<td style="text-align: left;">是，作用于 VMM 位图；纯 host
+用户态内存操作，不涉及 guest 内页表，不会 MMU notifier unmap guest
+页表，没有 TLB flush</td>
+</tr>
+</tbody>
+</table>
+<h4 id="状态分离freshaccumulated-与-pending_vmm">状态分离：<code>fresh</code>、<code>accumulated</code>
+与 <code>pending_vmm</code></h4>
+<p>为了保证快照写入失败时可以安全重试、不丢脏页，必须区分三个状态： -
+<strong><code>fresh</code></strong>：本轮收割到的新脏页（<code>KVM bitmap OR VMM bitmap</code>）。
+- <strong><code>accumulated</code></strong>：自上次 restore
+以来的累计并集（<code>incremental</code> 类型使用）。 -
+<strong><code>pending_vmm</code></strong>：VMM
+位图已排空（drain）、但快照尚未提交成功时暂存的脏位，防止失败重试时丢失
+VMM 写记录。</p>
+<pre class="mermaid">stateDiagram-v2
+    [*] --> Dirty: vCPU / VMM 写入
+    Dirty --> Harvested: GET KVM bitmap + drain VMM bitmap
+    Harvested --> Pending: 暂存 VMM dirty bits（pending_vmm）
+    Pending --> WriteOK: 快照数据写入成功
+    Pending --> WriteFail: 快照数据写入失败
+    WriteFail --> Pending: 保留 pending，供重试
+    WriteOK --> Clear: CLEAR KVM bitmap（逐轮 Commit）
+    Clear --> Armed: 重新开始下一轮
+    WriteOK --> Accumulated: 累计语义只合并，不 CLEAR</pre>
+<hr>
+<h3 id="arm64-hdbsskvm-s2-标脏的硬件加速">4.3 ARM64 HDBSS：KVM S2
+标脏的硬件加速</h3>
+<p>HDBSS（Hardware Dirty State Tracking Structure）是 Arm
+<code>FEAT_HDBSS</code>。硬件可将 Stage-2 页面从 writable-clean
+自动提升为 writable-dirty，并将变化记录到 per-vCPU HDBSS
+buffer，从而减少软件写保护 fault 进入 KVM 的次数。</p>
+<p><strong>HDBSS 不会消除以下开销/需求：</strong> - VMM 设备模拟写的
+<code>AtomicBitmap</code> 补标； - <code>KVM_GET_DIRTY_LOG</code>
+的用户态拷贝与 <code>KVM_CLEAR_DIRTY_LOG</code> 的清位/重新武装； -
+buffer 满等条件触发的 VM exit； - 外部 DMA 的独立 dirty tracking
+需求。</p>
+<h4 id="使能-hdbss-后权限位的三态编码与-buffer-机制">使能 HDBSS
+后权限位的三态编码与 Buffer 机制</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">状态</th>
+<th style="text-align: right;">DBM</th>
+<th style="text-align: right;"><code>S2AP[1]</code></th>
+<th style="text-align: left;">含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>RO</strong></td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">只读；写入触发 permission fault</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>WC</strong></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">writable-clean；硬件可在写入时自动提升状态</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>WD</strong></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">writable-dirty</td>
+</tr>
+</tbody>
+</table>
+<p><em>（注：不使能 HDBSS 的话，S2AP[1] 才代表读写权限，DBM 无意义；使能
+HDBSS 后 DBM 才代表 读写权限，S2AP[1] 代表脏位</em></p>
+<pre class="mermaid">sequenceDiagram
+    participant G as guest vCPU
+    participant HW as HDBSS hardware
+    participant BUF as per-vCPU HDBSS buffer
+    participant K as KVM
+    G->>HW: 写 WC 页面
+    HW->>HW: WC → WD
+    HW->>BUF: 记录 dirty entry
+    Note over G,BUF: 后续写入不再为同一轮重复触发写保护 fault
+    G->>K: VM exit
+    K->>BUF: flush / 收割 entries
+    BUF-->>K: IPA / dirty entries
+    K->>K: 转换到 memslot dirty bitmap</pre>
+<h4 id="两代-hdbss-uapi-差异切勿混写">两代 HDBSS UAPI
+差异（切勿混写）</h4>
+<pre class="mermaid">flowchart TB
+    subgraph OLD["Cube PR #13（OLK-6.6 接口）"]
+        O1["用户态探测 capability 502<br>(KVM_CAP_ARM_HW_DIRTY_STATE_TRACK)"]
+        O2["通过 KVM_ENABLE_CAP 手动传入 buffer order"]
+        O3["必须在 vCPU 创建后、运行前启用"]
+        O1 --> O2 --> O3
+    end
+    subgraph NEW["上游 v6 patch series（2026-12-26）"]
+        N1["随 KVM dirty logging 自动启停"]
+        N2["KVM_CAP_ARM_HDBSS_BUFFER_SIZE 配置大小"]
+        N3["per-vCPU buffer 按需分配 / VM exit flush"]
+        N1 --> N2 --> N3
+    end
+    OLD -.->|"不同版本 / 不同 UAPI，不能混写"| NEW</pre>
+<h4 id="dbm-与文件底-map_private-的安全修复">DBM 与文件底
+<code>MAP_PRIVATE</code> 的安全修复</h4>
+<p>在 HDBSS 三态编码中，DBM 参与表达 Stage-2 的可写状态。若在
+<code>writable == false</code> 时也设置 DBM，可能绕过 host
+侧原本需要发生的 CoW，导致 guest
+写入共享的文件页，<strong>破坏快照源数据的隔离</strong>。</p>
+<p>针对该问题的修复是 <a target="_blank" rel="noopener" href="https://gitcode.com/KunpengSDK/kernel/pull/1">KunpengSDK/kernel PR
+#1</a>（提交
+<code>7571705ec</code>，<code>Fixes: bd6106e348d7</code>），将 DBM
+置位条件收紧为 <code>logging_active &amp;&amp; writable</code>。这也是
+Cube PR #13 列出的合入前提。</p>
+<hr>
+<h2 id="正确性边界与性能考量">5. 正确性边界与性能考量</h2>
+<ol type="1">
+<li><strong>外部 DMA 边界</strong>：VFIO、vDPA、vhost-user 等设备的外部
+DMA 既不经过 Stage-2 写 fault，也不经过 VMM 用户态写入点。Cube
+通过配置门禁在此类场景下禁用 S2 增量标脏。需要强调：<strong>回退到 Host
+S1 标脏同样看不到外部 DMA</strong>。</li>
+<li><strong>THP、hugetlb 与 Stage-2 block mapping 不是一回事</strong>：
+<ul>
+<li><code>PR_SET_THP_DISABLE</code> 仅影响 VMM
+进程层面的透明大页（THP）。</li>
+<li>显式 hugetlb / per-zone hugepage 配置不会因关闭 THP 而消失。</li>
+<li>KVM Stage-2 映射粒度受内核页表与 dirty tracking 约束，不能仅凭关闭
+VMM THP 就断言 Stage-2 大页拆分开销已消除。</li>
+</ul></li>
+<li><strong>性能数据</strong>：<a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/pull/2567">PR
+#2567</a> 所响应的 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/issues/2560">issue
+#2560</a> 在 x86
+上做了一组完整对照，可以用来说明各项开销的来源和量级。</li>
+</ol>
+<p>测试环境：AMD EPYC 9K65（32 vCPU、61 GiB），Linux
+6.6.117（<code>kvm_pvm</code>，<code>THP=never</code>），本地 XFS；沙箱
+2 vCPU / 2048 MiB，从
+fast-restore（<code>MAP_PRIVATE</code>）模板恢复。对比四种模式：<code>baseline</code>（匿名页扫描标脏
++ soft-dirty 标脏，即 S1 标脏）、<code>kvm_standard</code>（标准
+<code>KVM_GET_DIRTY_LOG</code>）、<code>kvm_manual_protect</code>（本 PR
+的 S2 标脏）、<code>kvm_lazy</code>（第一次 Commit 之后才启用 S2
+标脏）。</p>
+<p><strong>实验 1：不打快照时的 guest 运行开销（3 轮均值）</strong></p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">模式</th>
+<th style="text-align: right;">1 GiB 顺序冷写</th>
+<th style="text-align: right;">1 GiB 顺序读</th>
+<th style="text-align: right;">KVM exits / <code>pf_fixed</code></th>
+<th style="text-align: right;">512 MiB 随机冷写</th>
+<th style="text-align: right;">纯 CPU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>baseline</code></td>
+<td style="text-align: right;">1818.3 ms</td>
+<td style="text-align: right;">3.1 ms</td>
+<td style="text-align: right;">811,707 / 535,672</td>
+<td style="text-align: right;">558.1 ms</td>
+<td style="text-align: right;">379.5 ms</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>kvm_standard</code></td>
+<td style="text-align: right;">1796.8 ms</td>
+<td style="text-align: right;">3.0 ms</td>
+<td style="text-align: right;">810,561 / 535,133</td>
+<td style="text-align: right;">552.6 ms</td>
+<td style="text-align: right;">381.0 ms</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>kvm_manual_protect</code></td>
+<td style="text-align: right;">1803.3 ms</td>
+<td style="text-align: right;">3.0 ms</td>
+<td style="text-align: right;">811,005 / 535,102</td>
+<td style="text-align: right;">565.0 ms</td>
+<td style="text-align: right;">380.1 ms</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>kvm_lazy</code></td>
+<td style="text-align: right;">1801.3 ms</td>
+<td style="text-align: right;">3.1 ms</td>
+<td style="text-align: right;">810,764 / 535,129</td>
+<td style="text-align: right;">555.5 ms</td>
+<td style="text-align: right;">379.4 ms</td>
+</tr>
+</tbody>
+</table>
+<p>结论：开启 S2 标脏后 guest 运行没有可测量的回归，VM exit
+次数和缺页次数与 S1 相同。</p>
+<p><strong>实验 2：多轮 Commit（每轮读 256 MiB 未触碰内存、覆写 32 MiB
+热数据，第 2～6 轮均值）</strong></p>
+<table>
+<colgroup>
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">模式</th>
+<th style="text-align: right;">读 256 MiB 未触碰内存</th>
+<th style="text-align: right;">写 32 MiB 热数据</th>
+<th style="text-align: right;">KVM exits / <code>pf_fixed</code></th>
+<th style="text-align: right;">VMM 扫描或取位图</th>
+<th style="text-align: right;">VMM 清位</th>
+<th style="text-align: right;">VMM 跟踪合计</th>
+<th style="text-align: right;">含磁盘 I/O 的 VMM 总耗时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>baseline</code></td>
+<td style="text-align: right;">141.01 ms</td>
+<td style="text-align: right;">18.73 ms</td>
+<td style="text-align: right;">101,501 / 88,364</td>
+<td style="text-align: right;">12.71 ms</td>
+<td style="text-align: right;">8.12 ms</td>
+<td style="text-align: right;">20.83 ms</td>
+<td style="text-align: right;">27.28 ms</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>kvm_standard</code></td>
+<td style="text-align: right;">0.98 ms</td>
+<td style="text-align: right;">15.96 ms</td>
+<td style="text-align: right;">22,512 / 15,175</td>
+<td style="text-align: right;">0.46 ms</td>
+<td style="text-align: right;">0（含在 GET 里）</td>
+<td style="text-align: right;">0.46 ms</td>
+<td style="text-align: right;">16.92 ms</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>kvm_manual_protect</code></td>
+<td style="text-align: right;">0.95 ms</td>
+<td style="text-align: right;">17.06 ms</td>
+<td style="text-align: right;">23,751 / 15,915</td>
+<td style="text-align: right;">0.056 ms</td>
+<td style="text-align: right;">0.420 ms</td>
+<td style="text-align: right;">0.48 ms</td>
+<td style="text-align: right;">12.25 ms</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>kvm_lazy</code></td>
+<td style="text-align: right;">0.93 ms</td>
+<td style="text-align: right;">17.52 ms</td>
+<td style="text-align: right;">23,336 / 15,567</td>
+<td style="text-align: right;">0.059 ms</td>
+<td style="text-align: right;">0.415 ms</td>
+<td style="text-align: right;">0.47 ms</td>
+<td style="text-align: right;">10.60 ms</td>
+</tr>
+</tbody>
+</table>
+<p>结论：S1 标脏下 <code>clear_refs(4)</code> 让 Commit
+后读未触碰内存慢约 150 倍，VM exit 多约 4.4 倍；VMM 的跟踪开销从 20.83
+ms 降到 0.48 ms，约 44 倍。</p>
+<p><strong>实验 3：Pause 的脏页收割耗时（按脏页集合大小，3
+轮均值）</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">脏页集合</th>
+<th style="text-align: right;"><code>baseline</code> 匿名页扫描标脏</th>
+<th style="text-align: right;"><code>kvm_standard</code></th>
+<th style="text-align: right;"><code>kvm_manual_protect</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">16 MiB</td>
+<td style="text-align: right;">4.853 ms</td>
+<td style="text-align: right;">0.432 ms</td>
+<td style="text-align: right;">0.075 ms</td>
+</tr>
+<tr>
+<td style="text-align: left;">256 MiB</td>
+<td style="text-align: right;">7.446 ms</td>
+<td style="text-align: right;">2.634 ms</td>
+<td style="text-align: right;">0.069 ms</td>
+</tr>
+<tr>
+<td style="text-align: left;">768 MiB</td>
+<td style="text-align: right;">12.516 ms</td>
+<td style="text-align: right;">7.791 ms</td>
+<td style="text-align: right;">0.075 ms</td>
+</tr>
+</tbody>
+</table>
+<p>5 个沙箱同时 Pause（各 256 MiB 脏页）：<code>baseline</code> 平均
+6.570 ms，<code>kvm_standard</code> 2.395
+ms，<code>kvm_manual_protect</code> 0.076 ms（最大 0.087 ms）。</p>
+<p>结论：manual 模式下 Pause 只拷位图，耗时与脏页多少无关，约 0.07
+ms；768 MiB 时比 S1 标脏快约 167 倍，比标准 KVM 接口快约 104 倍。它只占
+Pause 总耗时的一小部分：768 MiB 时写快照文件约 90 ms，是下一个瓶颈。</p>
+<blockquote>
+<p>以上均为 x86（PVM）环境的数据，ARM64
+没有对照测量。扫描类开销（pagemap
+读取、页表遍历、位图拷贝）的性质与架构无关，量级可以参考；fault
+类开销（缺页次数、VM exit 成本）在 ARM64
+上会随内核和硬件不同而变化，需要实测。ARM64 上目前只有一块无 HDBSS
+硬件的板子上的 S2 标脏功能验证（1 GiB 客户机的增量快照收割了 163.8
+MiB，<code>soft-dirty</code> 每轮只有 45～91 个脏页），没有 S1 与 S2
+的对照数据，也没有 HDBSS 的端到端数据。因此在 ARM64 上只描述减少了哪一类
+fault，不给出加速倍数。</p>
 </blockquote>
 <hr>
-<h2 id="kvm-s2-标脏-vmm-侧补标">7. KVM S2 标脏 + VMM 侧补标</h2>
-<h3 id="软件-dirty-log-的基本路径">7.1 软件 dirty log 的基本路径</h3>
-<p>S2 的软件 dirty log 把写检测放到 stage-2：</p>
-<ol type="1">
-<li>VMM 通过 memslot 的 <code>KVM_MEM_LOG_DIRTY_PAGES</code> 开启 dirty
-logging；</li>
-<li>KVM 把 stage-2 SPTE 写保护；</li>
-<li>guest 写触发 stage-2 Permission Fault；</li>
-<li>KVM 在 fault 处理中把 memslot dirty bitmap 对应位置 1，并恢复 SPTE
-写权限；</li>
-<li>VMM 用 <code>KVM_GET_DIRTY_LOG</code> 把位图拷回用户态。</li>
-</ol>
-<p>一轮 commit 中三方的动作顺序如图 4 所示。</p>
-<p><strong>图 4：软件 S2 dirty log 的一轮时序</strong></p>
-<pre class="mermaid">sequenceDiagram
-    participant VMM
-    participant KVM
-    participant G as guest vCPU
-
-    VMM->>KVM: 注册 memslot，带 KVM_MEM_LOG_DIRTY_PAGES
-    KVM->>KVM: stage-2 叶子表项写保护
-    G->>KVM: 写某页，触发 stage-2 Permission Fault
-    KVM->>KVM: dirty bitmap 对应位置 1，恢复该页写权限
-    KVM-->>G: 返回 guest，重试写成功
-    Note over G,KVM: 同一页本轮再写不再 fault
-    VMM->>KVM: KVM_GET_DIRTY_LOG（manual 模式只拷位图）
-    KVM-->>VMM: dirty bitmap
-    VMM->>KVM: KVM_CLEAR_DIRTY_LOG(bitmap)，仅 commit 需要
-    KVM->>KVM: 清位，按 bitmap 重新写保护，进入下一轮</pre>
-<p>KVM dirty bitmap 只看得见 vCPU 写；VMM 设备模拟写 guest RAM 不经过
-stage-2，需要单独的位图。</p>
-<h3 id="manual-dirty-logget-和-clear-分离">7.2 manual dirty-log：GET 和
-CLEAR 分离</h3>
-<p><code>KVM_CAP_MANUAL_DIRTY_LOG_PROTECT2</code> 是能力名（见内核文档
-<a target="_blank" rel="noopener" href="https://docs.kernel.org/virt/kvm/api.html">KVM API</a>）；Cube
-通过 <code>KVM_ENABLE_CAP</code> 传入
-<code>KVM_DIRTY_LOG_MANUAL_PROTECT_ENABLE</code>。它把
-<code>KVM_GET_DIRTY_LOG</code> 从“读并清位”拆成“读”与
-<code>KVM_CLEAR_DIRTY_LOG</code> 的“清位 + 重新写保护”。</p>
-<table>
-<colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-</colgroup>
-<thead>
-<tr>
-<th>模式</th>
-<th><code>KVM_GET_DIRTY_LOG</code></th>
-<th><code>KVM_CLEAR_DIRTY_LOG</code></th>
-<th>当前用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>legacy dirty bitmap</td>
-<td>拷贝位图、清位、重新写保护、flush TLB</td>
-<td>不需要</td>
-<td>热迁移等</td>
-</tr>
-<tr>
-<td>manual dirty log（PROTECT2）</td>
-<td>只拷贝位图</td>
-<td>显式清位、重新写保护、使 stage-2 TLB 失效</td>
-<td>Cube 快照</td>
-</tr>
-<tr>
-<td>dirty ring</td>
-<td>通过环形队列上报</td>
-<td>不适用</td>
-<td>当前 Cube 未用</td>
-</tr>
-</tbody>
-</table>
-<p>legacy 的优点是接口简单，缺点是每次 GET
-都会顺带清位和重新写保护；manual 把这件事拆出来，适合 Pause
-跳过重新武装；dirty ring 用环形队列上报，但当前 Cube 没有使用。</p>
-<p>这就是“有些时候没必要多余地刷 TLB、清位图”的原因：Pause 的
-<code>incremental</code> 拍完就销毁 VM，只需要 GET，不需要
-CLEAR；<code>soft-dirty</code> 的 Commit 才需要 GET 后写文件，再 CLEAR
-开启下一轮。顺序必须是<strong>先写快照文件，后
-CLEAR</strong>；否则写失败后这些页不会在下一轮被报告。</p>
-<h3 id="vmm-侧的-atomicbitmap">7.3 VMM 侧的
-<code>AtomicBitmap</code></h3>
-<p>KVM 看不见 VMM 进程本身的写操作，所以 Cube 用
-<code>AtomicBitmap</code> 记录设备模拟写。当前实现覆盖三条路径：</p>
+<h2 id="范围证据边界与参考资料">6. 范围、证据边界与参考资料</h2>
+<h3 id="证据边界">6.1 证据边界</h3>
+<ul>
+<li><strong>Cube 侧</strong>：本文基于 <a target="_blank" rel="noopener" href="https://gitcode.com/KunpengSDK/CubeSandbox/pull/13">KunpengSDK/CubeSandbox
+PR #13</a>（8 个提交，尚未合入上游 <code>master</code>）。其中 S2
+标脏（manual dirty-log）部分另见上游 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/pull/2567">PR
+#2567</a> 与 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/issues/2560">issue
+#2560</a>。</li>
+<li><strong>内核侧</strong>：依赖 openEuler kernel <a target="_blank" rel="noopener" href="https://gitee.com/openeuler/kernel/pulls/15754">PR 15754</a> 的
+HDBSS 特性及合入前提 <a target="_blank" rel="noopener" href="https://gitcode.com/KunpengSDK/kernel/pull/1">KunpengSDK/kernel PR
+#1</a>。</li>
+<li><strong>上游参考</strong>：HDBSS 上游讨论见 <a target="_blank" rel="noopener" href="https://lwn.net/Articles/1097350/">LWN</a>；2026-12-26 的 v6 patch
+series 见<a target="_blank" rel="noopener" href="https://lore-kernel.gnuweeb.org/lkml/20261226080223.1666764-1-zhengtian10%40huawei.com/T/">邮件列表
+cover letter</a>。</li>
+</ul>
+<h3 id="cube-pr-13-提交列表">6.2 Cube PR #13 提交列表</h3>
 <table>
 <colgroup>
 <col style="width: 33%">
@@ -1134,502 +1638,78 @@ CLEAR</strong>；否则写失败后这些页不会在下一轮被报告。</p>
 </colgroup>
 <thead>
 <tr>
-<th>路径</th>
-<th>代码位置</th>
-<th>补标时机</th>
+<th style="text-align: left;">Commit</th>
+<th style="text-align: left;">内容</th>
+<th style="text-align: left;">链接</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>virtio-net RX</td>
-<td><code>hypervisor/net_util/src/queue_pair.rs</code> 的
-<code>mark_ranges_dirty()</code></td>
-<td><code>readv</code> 成功后，按实际写入字节数标</td>
+<td style="text-align: left;"><code>02ff7692</code></td>
+<td style="text-align: left;">引入 KVM manual dirty-log
+用于增量快照</td>
+<td style="text-align: left;"><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/02ff7692fc8a7a1a96d7f420f601ae911a13cdcd">02ff7692</a></td>
 </tr>
 <tr>
-<td>virtio-vsock RX</td>
-<td><code>hypervisor/virtio-devices/src/vsock/packet.rs</code> 的
-<code>mark_dirty()</code></td>
-<td><code>recv_pkt</code> 成功后，标 header 和实际 payload</td>
+<td style="text-align: left;"><code>f39b7dd7</code></td>
+<td style="text-align: left;">virtio-net / vsock RX 补标，外部 DMA
+门禁</td>
+<td style="text-align: left;"><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/f39b7dd7954a69124e0ccf3d119c5cf80208fdbf">f39b7dd7</a></td>
 </tr>
 <tr>
-<td>virtio-blk 读盘</td>
-<td><code>hypervisor/block_util/src/lib.rs</code></td>
-<td>异步 <code>read_vectored</code> 之前标 data 描述符</td>
+<td style="text-align: left;"><code>b10c9339</code></td>
+<td style="text-align: left;">隔离热迁移与快照 dirty-log 所有权</td>
+<td style="text-align: left;"><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/b10c93394facfa0ef0041720d8045f2cac08aa09">b10c9339</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>9278e333</code></td>
+<td style="text-align: left;"><code>pagemap_anon</code> 与 manual
+dirty-log union 交叉校验</td>
+<td style="text-align: left;"><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/9278e33370b1ffb5bb09949cdfcdefc9e581ee2d">9278e333</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>59278883</code></td>
+<td style="text-align: left;">错误路径保留 VMM 脏位、CLEAR
+位图校验、per-zone hugepage 门禁</td>
+<td style="text-align: left;"><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/592788832fc77063ff927638fc243954c4fc3214">59278883</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>2c270310</code></td>
+<td style="text-align: left;">ARM64 HDBSS 启用</td>
+<td style="text-align: left;"><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/2c2703100e08928e1f235ff3e0bd873d25a35e83">2c270310</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>37f30885</code></td>
+<td style="text-align: left;">记录 manual dirty-log 快照写入字节数</td>
+<td style="text-align: left;"><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/37f308852ac15b1afdb757c85978b36b02df316b">37f30885</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>2353adc7</code></td>
+<td style="text-align: left;">S1 / S2 / HDBSS 模式与验证文档</td>
+<td style="text-align: left;"><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/2353adc788448864befc75287c678db0274dd74d">2353adc7</a></td>
 </tr>
 </tbody>
 </table>
-<p>这里有一个细节：不是所有 VMM 写都需要手工补标。used
-环、status、队列索引等走 <code>GuestMemory</code>
-的常规写接口（<code>write_obj</code>、<code>write_slice</code>
-等）时，<a target="_blank" rel="noopener" href="https://github.com/rust-vmm/vm-memory">vm-memory</a>
-会自动调用
-<code>AtomicBitmap::mark_dirty</code>；只有绕过常规接口、直接拿裸指针写入的路径才需要显式补标。</p>
-<p>打快照收割脏页时，Cube 对每个内存区间做：</p>
-<ol type="1">
-<li>调 <code>get_dirty_log()</code> 得到 KVM 位图；</li>
-<li>调 <code>region.bitmap().get_and_reset()</code> 取出并清空 VMM
-位图；</li>
-<li>两张位图按位或，得到 <code>fresh</code>；</li>
-<li>把 <code>fresh</code> 并入 <code>accumulated</code>。</li>
-</ol>
-<p><strong>图 5：S2 的两张位图</strong></p>
-<pre class="mermaid">flowchart LR
-  subgraph VCPU["vCPU 写"]
-    W["guest 写"] -->|"stage-2 写保护 fault"| K["KVM 置 dirty bitmap<br>恢复写权限"]
-  end
-  subgraph VMM["VMM 设备模拟写"]
-    R["virtio RX / vsock RX / blk 读"] -->|"写入 guest RAM"| A["AtomicBitmap 补标"]
-  end
-  K --> GET["KVM_GET_DIRTY_LOG"]
-  GET --> FRESH["fresh = KVM bitmap ∪ VMM bitmap"]
-  A --> FRESH
-  FRESH --> SNAP["incremental: union，不清位"]
-  FRESH --> SD["soft-dirty: 写 fresh 后<br>KVM_CLEAR_DIRTY_LOG"]</pre>
-<p><code>fresh</code> 是“本轮新脏页”；<code>accumulated</code> 是“自
-restore 以来的累计并集”。<code>incremental</code> 写 <code>union</code>
-且不清位；<code>soft-dirty</code> 写 <code>fresh</code> 并在写文件成功后
-<code>KVM_CLEAR_DIRTY_LOG</code>。如果写文件失败，已经从
-<code>AtomicBitmap</code> 取出的位会暂存在 <code>pending_vmm</code>，KVM
-位图也还在，下一轮再合并。</p>
-<h3 id="cube-的激活门禁">7.4 Cube 的激活门禁</h3>
-<p><code>MemoryManager::try_enable_manual_dirty_log_with()</code>
-只有在以下条件全部满足时才启用 S2：</p>
+<h3 id="延伸参考">6.3 延伸参考</h3>
 <ul>
-<li>没有同时开 legacy <code>dirty_log=on</code>；</li>
-<li><code>log_dirty</code> 为 true（非 TDX）；</li>
-<li>没有 hugepages（包括 per-zone）；</li>
-<li>没有 <code>shared</code> 内存；</li>
-<li>没有 virtio-mem zone；</li>
-<li>进程 THP 已关，或 host 全局 THP 为 <code>[never]</code>；</li>
-<li>没有外部 DMA 设备；</li>
-<li>内核支持 <code>KVM_CAP_MANUAL_DIRTY_LOG_PROTECT2</code>。</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox">CubeSandbox
+仓库</a> | <a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/tree/arm64-hdbss-s2-dirty-log">分支
+<code>arm64-hdbss-s2-dirty-log</code></a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.kernel.org/admin-guide/mm/soft-dirty.html">Linux
+Soft-Dirty PTEs 文档</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.kernel.org/virt/kvm/api.html">KVM API
+文档</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/rust-vmm/vm-memory">rust-vmm/vm-memory</a></li>
 </ul>
-<p>THP 关的是 <strong>VMM 进程</strong>，不是 host 全局：Cube 在
-<code>thp=off</code> 且没有 hugepages 时调用
-<code>prctl(PR_SET_THP_DISABLE, 1)</code>，只影响当前 VMM 进程及其 fork
-的子进程；host 的
-<code>/sys/kernel/mm/transparent_hugepage/enabled</code>
-只做只读判断，从不修改。guest 内核内部的 THP
-与这里无关。之所以要关，是因为 dirty-log 以 host 页为粒度，开启后
-stage-2 的大页映射本身就要拆成小页才能逐页写保护，提前关掉 THP
-可以避免这种来回拆分。</p>
-<h3 id="热迁移与外部-dma-的边界">7.5 热迁移与外部 DMA 的边界</h3>
-<p>快照和热迁移都用 KVM dirty-log，但语义冲突：迁移每轮要 GET → CLEAR
-才能收敛；快照的 <code>incremental</code> 需要只
-GET、不清来保留累计位图。Cube 的处理是：</p>
-<ul>
-<li>迁移开始时，快照把 dirty-log
-所有权交给迁移；清掉快照侧状态、取走并清掉已记录的脏位；</li>
-<li>迁移结束（无论成功还是失败）后关闭日志，后续快照回退 S1。</li>
-</ul>
-<p>外部 DMA 设备（VFIO、vDPA、vhost-user、shared memory 等）的写既不在
-KVM stage-2 位图里，也不在 VMM 的 <code>AtomicBitmap</code> 里。Cube
-会在初始化或热插时关闭 manual dirty-log；但回退 S1 也看不见
-DMA。因此带外部 DMA 的沙箱目前不能用增量快照。</p>
-<h3 id="正确性自证">7.6 正确性自证</h3>
-<p>打开 <code>CUBE_VERIFY_DIRTY_LOG=1</code> 时，Cube 会在
-<code>Incremental</code> 路径上检查：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pagemap_anon ⊆ (KVM bitmap ∪ AtomicBitmap)</span><br></pre></td></tr></table></figure>
-<p>为什么是这个方向？在 <code>MAP_PRIVATE</code> 恢复的 VM
-里，任何一次写都会把 host PTE 变成匿名页，所以 <code>pagemap_anon</code>
-是所有被写页的一个下界；S2 脏集必须覆盖这个下界。反过来不一定相等，因为
-<code>AtomicBitmap</code> 可能多标（例如 block 读先标后读）。</p>
-<p>集成测试
-<code>test_snapshot_restore_incremental_net_and_vsock_rx</code>
-覆盖块设备读、virtio-fs、net RX、vsock RX 的混合负载。这个校验只能证明
-vCPU + VMM 模拟写没有漏，不能证明 DMA 写被覆盖。</p>
-<hr>
-<h2 id="cube-s2-标脏-hdbss">8. Cube S2 标脏 + HDBSS</h2>
-<h3 id="软件-s2-还剩下什么开销">8.1 软件 S2 还剩下什么开销</h3>
-<p>软件 S2 每次 Commit 后都要 <code>KVM_CLEAR_DIRTY_LOG</code>，把脏页的
-stage-2 写权限收回。下一轮这些页第一次被写时，又要触发 stage-2
-Permission Fault，KVM 进 fault 处理、置 dirty
-bitmap、恢复写权限。即使每页每轮只 fault 一次，对长期运行的 VM
-也是持续的 VM-Exit 成本。</p>
-<p>HDBSS（Hardware Dirty State Tracking Structure）是 Armv9.5 的
-FEAT_HDBSS。它让硬件在页表项从“可写但干净”变成“可写且脏”时，自动把这次变化记录到内存中的
-HDBSS buffer，而不是每次都 trap 到 KVM。</p>
-<h3 id="三态表dbm-是写权限s2ap1-是-dirty">8.2 三态表：DBM
-是写权限，S2AP[1] 是 dirty</h3>
-<p>在启用 HDBSS 的 stage-2 编码下：</p>
-<table>
-<colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-</colgroup>
-<thead>
-<tr>
-<th>状态</th>
-<th>DBM</th>
-<th>S2AP[1]</th>
-<th>含义</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>RO（read-only）</td>
-<td>0</td>
-<td>0</td>
-<td>只读；写触发 Permission Fault</td>
-</tr>
-<tr>
-<td>WC（writable-clean）</td>
-<td>1</td>
-<td>0</td>
-<td>可写但未脏；硬件允许写，并把状态提升为 WD，同时写 HDBSS buffer</td>
-</tr>
-<tr>
-<td>WD（writable-dirty）</td>
-<td>1</td>
-<td>1</td>
-<td>可写且已脏；后续写不再 fault</td>
-</tr>
-</tbody>
-</table>
-<p>S2AP[0] 仍负责读权限。<strong>DBM 在这里充当写位，S2AP[1] 充当 dirty
-位</strong>；这与没有 HDBSS 的旧编码中“S2AP[1]
-直接表示写权限”不同。这套三态编码也是上游 HDBSS
-系列采用的描述符方案，参见 <a target="_blank" rel="noopener" href="https://lwn.net/Articles/1097350/">LWN 对该系列的报道</a>。</p>
-<h3 id="hdbss-buffer-与-flush">8.3 HDBSS buffer 与 flush</h3>
-<p>Cube 为每个 vCPU 申请 order-4（64 KiB）的 HDBSS buffer，由内核在启用
-capability 时分配。每个 entry 是 8 字节：</p>
-<ul>
-<li>bit0：valid；</li>
-<li>bits[55:12]：触发这次脏状态变化的 IPA。</li>
-</ul>
-<p>64 KiB / 8 B = 8192 项。buffer 满时，硬件停止提升并产生
-<code>ESR_EL2.ISS2.HDBSSF</code> 的 Permission Fault；KVM 的 exit 路径先
-flush，再返回 guest 重试，不会丢记录。</p>
-<p>内核在 <code>handle_exit()</code> 入口调用
-<code>kvm_flush_hdbss_buffer()</code>，读取 <code>HDBSSPROD_EL2</code>
-的生产者索引，逐项校验 valid 位，把 IPA 对应的 GFN 置入 memslot dirty
-bitmap，然后把生产者索引清零。<code>KVM_GET_DIRTY_LOG</code>
-前，<code>kvm_arch_sync_dirty_log()</code> 会 kick 所有
-vCPU，强制它们退出 guest 并 flush 各自 buffer。</p>
-<p>这里有两个容易忽略的点：</p>
-<ol type="1">
-<li><strong>flush 不是等 buffer 满才做</strong>，而是每次 VM-Exit
-都做；buffer 满只是额外触发一次强制 exit。</li>
-<li><strong>HDBSS 不改变 GET/CLEAR 的语义</strong>。VMM 仍然用同一套
-<code>KVM_GET_DIRTY_LOG</code> / <code>KVM_CLEAR_DIRTY_LOG</code>
-收割；HDBSS 只是把“哪些页脏了”的记录方式换成了硬件 buffer。</li>
-</ol>
-<p>Cube 的启用方式是：先 <code>KVM_CHECK_EXTENSION(502)</code>，再发
-<code>KVM_ENABLE_CAP(502, args[0] = 4)</code>。<code>502</code> 是
-openEuler 内核为 HDBSS 提供的
-<code>KVM_CAP_ARM_HW_DIRTY_STATE_TRACK</code>，<code>4</code> 是 buffer
-的 page order（64 KiB）。因为内核是在这个 capability
-的处理函数里遍历“当前已经存在”的 vCPU 分配 buffer，所以 Cube 只在 vCPU
-创建完成之后、开始运行之前调用 <code>try_enable_hdbss()</code>：冷启动在
-<code>create_boot_vcpus()</code> 后，恢复在
-<code>cpu_manager.restore()</code> 后。</p>
-<p>内核侧的限制包括：必须支持 HDBSS 硬件、必须 VHE、不能同时启用 dirty
-ring、buffer size 在范围内。当前 Cube 使用 dirty bitmap，不涉及 dirty
-ring。</p>
-<p>Cube 只在 <code>should_enable_hdbss()</code>
-为真（<code>dirty_log</code> 或 <code>manual_dirty_log</code>
-已激活）时尝试 HDBSS；不支持或启用失败时只记警告，继续用软件 S2。</p>
-<h3 id="有-hdbss-和没有-hdbss-的流程对比">8.4 有 HDBSS 和没有 HDBSS
-的流程对比</h3>
-<p><strong>图 6：软件 S2 与 S2 + HDBSS</strong></p>
-<pre class="mermaid">flowchart TB
-  subgraph SW["软件 S2"]
-    A1["KVM_CLEAR_DIRTY_LOG<br>收回脏页写权限"] --> A2["下一次 guest 写<br>stage-2 permission fault"]
-    A2 --> A3["KVM 置 dirty bitmap<br>恢复写权限"] --> A4["重新打快照后下一轮重复"]
-  end
-  subgraph HW["S2 + HDBSS"]
-    B1["KVM_CLEAR_DIRTY_LOG<br>清 S2AP[1]，保留 DBM"] --> B2["下一次 guest 写<br>PTE: WC → WD"]
-    B2 --> B3["硬件把 IPA 写入<br>per-vCPU HDBSS buffer"] --> B4["VM-Exit 时 flush 到<br>memslot dirty bitmap"]
-  end</pre>
-<p>没有 HDBSS 时，<code>KVM_CLEAR_DIRTY_LOG</code> 收回写权限后，下一轮
-guest 写仍要触发 stage-2 Permission Fault，由 KVM 置 dirty bitmap
-并恢复写权限。</p>
-<p>有 HDBSS 时，<code>KVM_CLEAR_DIRTY_LOG</code> 清掉 S2AP[1] 但保留
-DBM，页面回到 WC；下一次写由硬件自动提升到 WD，并把 IPA 记录到 HDBSS
-buffer；VM-Exit 时 KVM 把 buffer flush 到 memslot dirty bitmap。</p>
-<h3 id="强制前提stage-2-dbm-修复">8.5 强制前提：stage-2 DBM 修复</h3>
-<p>这是 HDBSS + dirty logging 的正确性前提，不是优化。</p>
-<p><a target="_blank" rel="noopener" href="https://gitee.com/openeuler/kernel/pulls/15754">openEuler
-kernel PR 15754</a> 引入的 HDBSS 实现里，<code>user_mem_abort()</code>
-只要有 <code>logging_active</code> 就置 DBM：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (kvm-&gt;enable_hdbss &amp;&amp; logging_active)</span><br><span class="line">        prot |= KVM_PGTABLE_PROT_DBM;</span><br></pre></td></tr></table></figure>
-<p>但在 <code>logging_active &amp;&amp; !write_fault</code>
-时，内核已经决定不映射写权限（<code>writable = false</code>），且
-<code>__gfn_to_pfn_memslot()</code> 是以 <code>write_fault=false</code>
-调用的，没有 <code>FOLL_WRITE</code>。对于文件底
-<code>MAP_PRIVATE</code> 的 guest RAM（快照恢复的典型形态），此时 pin
-住的是共享的 page cache 页，而不是 CoW 出来的私有页。</p>
-<p>在 HDBSS 语义下 DBM 是写权限，于是硬件允许 guest
-直接写这个共享页，绕过 host 的 CoW
-break。结果不是“多标了一页”，而是<strong>快照源文件被写脏，之后从同一快照恢复的
-VM 都会看到被污染的内容</strong>。</p>
-<p>修复只有一行条件：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (kvm-&gt;enable_hdbss &amp;&amp; logging_active &amp;&amp; writable)</span><br><span class="line">        prot |= KVM_PGTABLE_PROT_DBM;</span><br></pre></td></tr></table></figure>
-<p>对应的内核提交是
-<code>KVM: arm64: Set stage-2 DBM only for writable mappings under HDBSS</code>（<code>Fixes: bd6106e348d7</code>）。截至本文写作时，openEuler
-OLK-6.6 携带的 HDBSS 实现仍是未加 <code>writable</code> 约束的版本；Cube
-的 VMM 只探测
-capability，不校验内核是否包含这行修复，必须由内核版本配套保证。</p>
-<h3 id="pause-commit-等快照场景下的行为">8.6 Pause / Commit
-等快照场景下的行为</h3>
-<table>
-<colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-</colgroup>
-<thead>
-<tr>
-<th>场景</th>
-<th>常见 snapshot type</th>
-<th>是否清 KVM 位</th>
-<th>行为</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Pause</td>
-<td><code>incremental</code></td>
-<td>否</td>
-<td>写 <code>union</code>；拍完销毁 VM，省掉重新写保护与 TLB flush</td>
-</tr>
-<tr>
-<td>Commit</td>
-<td><code>soft-dirty</code></td>
-<td>是</td>
-<td>写 <code>fresh</code>；写文件成功后 CLEAR，开启下一轮</td>
-</tr>
-<tr>
-<td>Commit 降级</td>
-<td><code>incremental</code></td>
-<td>否</td>
-<td>基础快照丢失等情况下使用；下一轮可能多报脏页，但不会漏页</td>
-</tr>
-<tr>
-<td>全量</td>
-<td><code>full</code></td>
-<td>不依赖 dirty 位图</td>
-<td>写出全部 guest RAM</td>
-</tr>
-</tbody>
-</table>
-<p>代码按 <code>SnapshotType</code> 分派，不是按 Pause / Commit
-分派。Commit 降级到 <code>incremental</code> 时跳过 CLEAR，会让下一轮
-<code>soft-dirty</code> 多报一些页，但不会漏页。</p>
-<h3 id="hdbss-解决了什么没解决什么">8.7 HDBSS
-解决了什么，没解决什么</h3>
-<p><strong>解决</strong>：在 DBM 已建立、页面处于 WC 的情况下，guest
-写不再逐次触发 stage-2 Permission Fault；硬件自动提升为 WD 并写
-buffer。re-arm 时 <code>KVM_CLEAR_DIRTY_LOG</code> 只清 S2AP[1]、保留
-DBM，下一轮写仍由硬件处理。</p>
-<p><strong>没有解决</strong>：</p>
-<ul>
-<li>首次建立映射/DBM 的写 fault 仍存在；</li>
-<li>HDBSS buffer 满时的 HDBSSF exit 仍存在；</li>
-<li>VMM 设备模拟写仍要 <code>AtomicBitmap</code> 补标；</li>
-<li>直通 DMA 仍不在 KVM/VMM 位图中；</li>
-<li><code>KVM_GET_DIRTY_LOG</code>
-仍要拷贝位图，<code>KVM_CLEAR_DIRTY_LOG</code> 仍要清位并做 TLB
-失效；</li>
-<li>目前没有 HDBSS 的端到端性能数据，不能据此给出加速比。</li>
-</ul>
-<h3 id="怎么确认实际跑的是哪条路径">8.8 怎么确认实际跑的是哪条路径</h3>
-<p>默认日志级别是 Warn，<code>info!</code> 需要
-<code>-v</code>。关键日志：</p>
-<table>
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr>
-<th>日志</th>
-<th>含义</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Enabled KVM manual dirty-log tracking</code></td>
-<td>S2 manual dirty-log 已启用</td>
-</tr>
-<tr>
-<td><code>HDBSS: hardware dirty-state tracking enabled</code></td>
-<td>内核侧 HDBSS 已启用</td>
-</tr>
-<tr>
-<td><code>HDBSS: not supported by host KVM, using software dirty tracking</code></td>
-<td>HDBSS 不可用，继续软件 S2</td>
-</tr>
-<tr>
-<td><code>Manual dirty-log snapshot saved: ...</code></td>
-<td>走 S2 路径</td>
-</tr>
-<tr>
-<td><code>PagemapAnon snapshot saved: ...</code></td>
-<td>走 S1 <code>pagemap_anon</code></td>
-</tr>
-<tr>
-<td><code>Soft-dirty snapshot saved: ...</code></td>
-<td>走 x86 S1 soft-dirty</td>
-</tr>
-</tbody>
-</table>
-<p>快照时用 <code>strace -f -e trace=ioctl</code> 可以看到：出现
-<code>KVM_GET_DIRTY_LOG</code> 但没有
-<code>KVM_CLEAR_DIRTY_LOG</code>，通常是 <code>incremental</code> /
-Pause；两者都出现，通常是 <code>soft-dirty</code> / Commit。环境变量
-<code>CUBE_VERIFY_DIRTY_LOG=1</code> 可打开 7.6 节的子集校验。</p>
-<hr>
-<h2 id="结语回答开篇四问">9. 结语：回答开篇四问</h2>
-<p>Cube 的三代标脏方式，本质上是在回答两个问题：</p>
-<ol type="1">
-<li><strong>写路径覆盖</strong>：vCPU 写走 guest stage-1 + KVM
-stage-2；VMM 设备模拟写走 host stage-1；直通 DMA 走 SMMU。当前 Cube
-覆盖前两条，不覆盖第三条。</li>
-<li><strong>观察成本</strong>：host S1 从 CoW/soft-dirty
-副作用反推，成本随内存总量增长；KVM S2 用位图把 vCPU
-写的观察成本降到“位图 + 脏页”；HDBSS 再把 re-arm 后重复的写保护 fault
-交给硬件。</li>
-</ol>
-<p>对应到开篇的四个问题：</p>
-<ol type="1">
-<li>vCPU 写经过 guest stage-1 和 KVM stage-2，KVM dirty log 看得见；VMM
-替 guest 收包只经过 host stage-1，KVM 看不见，必须由 virtio
-路径显式补标到 VMM 自己的位图。完整脏集是两张位图的并集。</li>
-<li><code>clear_refs(4)</code> 为了让 soft-dirty 位能重新置位，会把全部
-host PTE 写保护，并向 KVM 发整进程的 MMU notifier；KVM 的处理是把
-stage-2 页表项清掉，于是 commit 后连只读访问也要重新缺页。纯
-<code>pagemap_anon</code> 只读
-pagemap、不改页表，没有这个问题，它的代价是 O(总内存)
-扫描和累计写放大。</li>
-<li>ARM64 没有 soft-dirty，S1 只能做累计语义的
-<code>incremental</code>；逐轮增量的 commit 靠 KVM
-S2，两张位图都能每轮清零。</li>
-<li>HDBSS 省掉的是 re-arm 之后“每个脏页每轮一次”的 stage-2 写保护
-fault，由硬件把 WC→WD 的记录写进 buffer。开启之前必须把 DBM
-的置位条件收紧到“映射可写”，否则文件底 <code>MAP_PRIVATE</code>
-的快照源会被 guest 写穿。</li>
-</ol>
-<p>如果只记一句话：<strong>标脏不是打开一个 KVM 开关，而是把每一条写
-guest RAM 的路径，映射到能看见它的观察点上。</strong></p>
-<hr>
-<h2 id="代码索引">代码索引</h2>
-<p>路径相对 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox">CubeSandbox
-仓库</a>；S2 部分见 <a target="_blank" rel="noopener" href="https://github.com/TencentCloud/CubeSandbox/pull/2567">PR
-#2567</a>，HDBSS 部分见 <a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/tree/arm64-hdbss-s2-dirty-log"><code>arm64-hdbss-s2-dirty-log</code>
-分支</a>。</p>
-<table>
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr>
-<th>主题</th>
-<th>位置</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>S2 激活与门禁</td>
-<td><code>hypervisor/vmm/src/memory_manager.rs::try_enable_manual_dirty_log_with()</code></td>
-</tr>
-<tr>
-<td>S2 收割、fresh/union、清位</td>
-<td><code>hypervisor/vmm/src/memory_manager.rs::send_manual_dirty_log_memory()</code></td>
-</tr>
-<tr>
-<td>VMM 位图状态与失败重试</td>
-<td><code>ManualDirtyLogState</code>、<code>harvest_region_dirty_bitmap()</code>、<code>pending_vmm</code></td>
-</tr>
-<tr>
-<td>S1 <code>pagemap_anon</code></td>
-<td><code>hypervisor/vmm/src/pagemap_anon.rs</code></td>
-</tr>
-<tr>
-<td>S1 soft-dirty / <code>clear_refs(4)</code></td>
-<td><code>hypervisor/vmm/src/soft_dirty.rs</code></td>
-</tr>
-<tr>
-<td>manual-protect ioctl</td>
-<td><code>hypervisor/hypervisor/src/kvm/mod.rs::enable_manual_dirty_log_protect2()</code>、<code>clear_dirty_log()</code></td>
-</tr>
-<tr>
-<td>HDBSS 探测与启用</td>
-<td><code>hypervisor/hypervisor/src/kvm/mod.rs::enable_hdbss_once()</code>；<code>hypervisor/vmm/src/vm.rs::try_enable_hdbss()</code></td>
-</tr>
-<tr>
-<td>HDBSS 内核 flush / HDBSSF</td>
-<td>openEuler kernel
-<code>arch/arm64/kvm/handle_exit.c::kvm_flush_hdbss_buffer()</code>；<code>arch/arm64/kvm/mmu.c</code></td>
-</tr>
-<tr>
-<td>HDBSS ioctl / buffer 分配</td>
-<td>openEuler kernel
-<code>arch/arm64/kvm/arm.c::kvm_cap_arm_enable_hdbss()</code></td>
-</tr>
-</tbody>
-</table>
-<p>Cube 侧关键提交（均在上述分支上）：</p>
-<table>
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr>
-<th>提交</th>
-<th>内容</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/02ff7692fc8a7a1a96d7f420f601ae911a13cdcd"><code>02ff7692</code></a></td>
-<td>引入 KVM manual dirty-log 用于增量快照</td>
-</tr>
-<tr>
-<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/f39b7dd7954a69124e0ccf3d119c5cf80208fdbf"><code>f39b7dd7</code></a></td>
-<td>virtio-net / vsock RX 补标，外部 DMA 门禁</td>
-</tr>
-<tr>
-<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/b10c93394facfa0ef0041720d8045f2cac08aa09"><code>b10c9339</code></a></td>
-<td>隔离热迁移与快照的 dirty-log 所有权</td>
-</tr>
-<tr>
-<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/9278e33370b1ffb5bb09949cdfcdefc9e581ee2d"><code>9278e333</code></a></td>
-<td><code>pagemap_anon ⊆ manual dirty-log union</code> 交叉校验</td>
-</tr>
-<tr>
-<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/592788832fc77063ff927638fc243954c4fc3214"><code>59278883</code></a></td>
-<td>错误路径保留 VMM 脏位、CLEAR 位图校验、per-zone hugepage 门禁</td>
-</tr>
-<tr>
-<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/2c2703100e08928e1f235ff3e0bd873d25a35e83"><code>2c270310</code></a></td>
-<td>ARM64 HDBSS 启用</td>
-</tr>
-<tr>
-<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/37f308852ac15b1afdb757c85978b36b02df316b"><code>37f30885</code></a></td>
-<td>记录 manual dirty-log 快照的写入字节数</td>
-</tr>
-<tr>
-<td><a target="_blank" rel="noopener" href="https://gitcode.com/AkiraZheng/CubeSandbox/commit/2353adc788448864befc75287c678db0274dd74d"><code>2353adc7</code></a></td>
-<td>S1 / S2 / HDBSS 模式与验证文档</td>
-</tr>
-</tbody>
-</table>
 
     </article>
     <!-- license -->
     
         <div class="license-wrapper">
             <p>Author：<a href="https://AkiraZheng.github.io">AkiraZheng</a>
-            <p>Link：<a href="https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/">https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/</a>
-            <p>Publish date：<a href="https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/">December 26th 2026, 6:05:00 pm</a>
-            <p>Update date：<a href="https://akirazheng.github.io/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/">December 26th 2026, 10:52:58 pm</a>
+            <p>Link：<a href="https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/">https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/</a>
+            <p>Publish date：<a href="https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/">December 27th 2026, 3:50:00 am</a>
+            <p>Update date：<a href="https://akirazheng.github.io/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/">December 27th 2026, 3:39:28 am</a>
             <p>License：本文采用<a rel="license noopener" target="_blank" href="http://creativecommons.org/licenses/by-nc/4.0/">知识共享署名-非商业性使用 4.0 国际许可协议</a>进行许可</p>
         </div>
     
@@ -1790,17 +1870,25 @@ guest RAM 的路径，映射到能看见它的观察点上。</strong></p>
                 <div class="toc-catalog">
                     <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
                 </div>
-                <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#s1-%E6%A0%87%E8%84%8F%E7%9A%84%E4%B8%A4%E7%A7%8D%E6%89%8B%E6%AE%B5%E5%8C%BF%E5%90%8D%E9%A1%B5%E4%B8%8E-soft-dirty"><span class="toc-text">1. S1
-标脏的两种手段：匿名页与 soft-dirty</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#cube-%E4%B8%AD%E4%B8%8E%E5%BF%AB%E7%85%A7%E7%9B%B8%E5%85%B3%E7%9A%84%E6%93%8D%E4%BD%9Cs2-%E4%B9%8B%E5%89%8D"><span class="toc-text">2. Cube 中与快照相关的操作（S2
-之前）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#s1-s2-%E8%AF%B4%E7%9A%84%E6%98%AF%E5%93%AA%E4%B8%80%E5%B1%82%E9%A1%B5%E8%A1%A8"><span class="toc-text">3. S1 &#x2F; S2 说的是哪一层页表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#vmm-%E4%B8%AD%E7%9A%84%E4%B8%89%E7%A7%8D%E5%86%99%E5%9C%BA%E6%99%AF"><span class="toc-text">4. VMM 中的三种写场景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#cube-%E4%B8%AD%E7%9A%84-virtio"><span class="toc-text">5. Cube 中的 virtio</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%8C%E5%85%A8%E7%9A%84-vmm-host-s1-%E8%BF%9B%E7%A8%8B%E6%A0%87%E8%84%8F"><span class="toc-text">6. 完全的 VMM host S1 进程标脏</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%A4%E7%A7%8D%E6%89%8B%E6%AE%B5%E5%9C%A8%E9%A1%B5%E8%A1%A8%E9%87%8C%E6%98%AF%E6%80%8E%E6%A0%B7%E5%BD%A2%E6%88%90%E7%9A%84"><span class="toc-text">6.1
-两种手段在页表里是怎样形成的</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8C%BF%E5%90%8D%E9%A1%B5%E6%A0%87%E8%84%8Fcow-%E7%95%99%E4%B8%8B%E7%9A%84%E7%97%95%E8%BF%B9"><span class="toc-text">6.2 匿名页标脏：CoW 留下的痕迹</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#soft-dirty-%E6%A0%87%E8%84%8F%E7%BB%99%E7%B4%AF%E8%AE%A1%E9%9B%86%E5%88%92%E6%97%B6%E9%97%B4%E7%AA%97%E5%8F%A3"><span class="toc-text">6.3 soft-dirty
-标脏：给累计集划时间窗口</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%A4%E7%A7%8D-s1-%E6%96%B9%E5%BC%8F%E7%9A%84%E4%BB%A3%E4%BB%B7"><span class="toc-text">6.4 两种 S1 方式的代价</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#kvm-s2-%E6%A0%87%E8%84%8F-vmm-%E4%BE%A7%E8%A1%A5%E6%A0%87"><span class="toc-text">7. KVM S2 标脏 + VMM 侧补标</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BD%AF%E4%BB%B6-dirty-log-%E7%9A%84%E5%9F%BA%E6%9C%AC%E8%B7%AF%E5%BE%84"><span class="toc-text">7.1 软件 dirty log 的基本路径</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#manual-dirty-logget-%E5%92%8C-clear-%E5%88%86%E7%A6%BB"><span class="toc-text">7.2 manual dirty-log：GET 和
-CLEAR 分离</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#vmm-%E4%BE%A7%E7%9A%84-atomicbitmap"><span class="toc-text">7.3 VMM 侧的
-AtomicBitmap</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#cube-%E7%9A%84%E6%BF%80%E6%B4%BB%E9%97%A8%E7%A6%81"><span class="toc-text">7.4 Cube 的激活门禁</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%83%AD%E8%BF%81%E7%A7%BB%E4%B8%8E%E5%A4%96%E9%83%A8-dma-%E7%9A%84%E8%BE%B9%E7%95%8C"><span class="toc-text">7.5 热迁移与外部 DMA 的边界</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A3%E7%A1%AE%E6%80%A7%E8%87%AA%E8%AF%81"><span class="toc-text">7.6 正确性自证</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#cube-s2-%E6%A0%87%E8%84%8F-hdbss"><span class="toc-text">8. Cube S2 标脏 + HDBSS</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BD%AF%E4%BB%B6-s2-%E8%BF%98%E5%89%A9%E4%B8%8B%E4%BB%80%E4%B9%88%E5%BC%80%E9%94%80"><span class="toc-text">8.1 软件 S2 还剩下什么开销</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E6%80%81%E8%A1%A8dbm-%E6%98%AF%E5%86%99%E6%9D%83%E9%99%90s2ap1-%E6%98%AF-dirty"><span class="toc-text">8.2 三态表：DBM
-是写权限，S2AP[1] 是 dirty</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#hdbss-buffer-%E4%B8%8E-flush"><span class="toc-text">8.3 HDBSS buffer 与 flush</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%89-hdbss-%E5%92%8C%E6%B2%A1%E6%9C%89-hdbss-%E7%9A%84%E6%B5%81%E7%A8%8B%E5%AF%B9%E6%AF%94"><span class="toc-text">8.4 有 HDBSS 和没有 HDBSS
-的流程对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%BA%E5%88%B6%E5%89%8D%E6%8F%90stage-2-dbm-%E4%BF%AE%E5%A4%8D"><span class="toc-text">8.5 强制前提：stage-2 DBM 修复</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#pause-commit-%E7%AD%89%E5%BF%AB%E7%85%A7%E5%9C%BA%E6%99%AF%E4%B8%8B%E7%9A%84%E8%A1%8C%E4%B8%BA"><span class="toc-text">8.6 Pause &#x2F; Commit
-等快照场景下的行为</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#hdbss-%E8%A7%A3%E5%86%B3%E4%BA%86%E4%BB%80%E4%B9%88%E6%B2%A1%E8%A7%A3%E5%86%B3%E4%BB%80%E4%B9%88"><span class="toc-text">8.7 HDBSS
-解决了什么，没解决什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%8E%E4%B9%88%E7%A1%AE%E8%AE%A4%E5%AE%9E%E9%99%85%E8%B7%91%E7%9A%84%E6%98%AF%E5%93%AA%E6%9D%A1%E8%B7%AF%E5%BE%84"><span class="toc-text">8.8 怎么确认实际跑的是哪条路径</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AF%AD%E5%9B%9E%E7%AD%94%E5%BC%80%E7%AF%87%E5%9B%9B%E9%97%AE"><span class="toc-text">9. 结语：回答开篇四问</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E7%B4%A2%E5%BC%95"><span class="toc-text">代码索引</span></a></li></ol>
+                <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E5%BC%84%E6%B8%85-cube-%E7%9A%84%E6%A8%A1%E6%9D%BF%E5%BF%AB%E7%85%A7%E4%B8%8E%E6%B2%99%E7%AE%B1"><span class="toc-text">0. 先弄清 Cube
+的模板、快照与沙箱</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%A8%E5%B1%80%E6%80%BB%E8%A7%88%E5%9B%9B%E7%A7%8D%E6%9C%BA%E5%88%B6%E4%B8%8E%E6%A0%B8%E5%BF%83%E5%85%AC%E5%BC%8F"><span class="toc-text">1. 全局总览：四种机制与核心公式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E6%80%A7%E5%8E%9F%E7%90%86%E5%85%88%E5%88%86%E6%B8%85%E4%B8%89%E4%B8%AA%E7%BB%B4%E5%BA%A6"><span class="toc-text">2. 第一性原理：先分清三个维度</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%B4%E5%BA%A6%E4%B8%80%E8%B0%81%E5%86%99%E4%BA%86-guest-ram"><span class="toc-text">2.1 维度一：谁写了 guest RAM？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%B4%E5%BA%A6%E4%BA%8C%E5%93%AA%E4%B8%AA%E8%A7%82%E5%AF%9F%E7%82%B9%E8%83%BD%E7%9C%8B%E5%88%B0%E5%86%99%E5%85%A5%E5%A6%82%E4%BD%95%E5%8F%91%E7%8E%B0%E8%84%8F%E9%A1%B5s1-%E6%A0%87%E8%84%8F%E4%B8%8E-s2-%E6%A0%87%E8%84%8F%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="toc-text">2.2
+维度二：哪个观察点能看到写入？如何发现脏页？（S1 标脏与 S2
+标脏的区别）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%B4%E5%BA%A6%E4%B8%89%E4%B8%89%E7%A7%8D-snapshot-type-%E5%90%84%E8%87%AA%E5%86%99%E5%87%BA%E5%93%AA%E4%BA%9B%E9%A1%B5%E6%94%B6%E5%89%B2%E5%90%8E%E6%98%AF%E5%90%A6-clear"><span class="toc-text">2.3
+维度三：三种 snapshot type 各自写出哪些页，收割后是否 CLEAR</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%9A%E5%8A%A1%E6%93%8D%E4%BD%9C%E5%B1%82cube-%E5%BF%AB%E7%85%A7%E6%93%8D%E4%BD%9C%E7%9A%84%E6%BC%94%E8%BF%9B"><span class="toc-text">3. 业务操作层：Cube
+快照操作的演进</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%94%AF%E6%8C%81-s2-%E6%A0%87%E8%84%8F%E4%B9%8B%E5%89%8D%E7%9A%84%E8%A1%8C%E4%B8%BAx86-%E5%9F%BA%E7%BA%BF"><span class="toc-text">3.1 支持 S2 标脏之前的行为（x86
+基线）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%94%AF%E6%8C%81-s2-%E6%A0%87%E8%84%8F%E4%B9%8B%E5%90%8E%E7%9A%84%E5%8F%98%E5%8C%96"><span class="toc-text">3.2 支持 S2 标脏之后的变化</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%BA%E5%88%B6%E6%B7%B1%E6%BD%9C%E4%BB%8E-host-s1-%E5%88%B0-kvm-s2-%E4%B8%8E-hdbss"><span class="toc-text">4. 机制深潜：从 Host S1
+到 KVM S2 与 HDBSS</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#host-s1-%E6%A0%87%E8%84%8F%E9%80%9A%E8%BF%87-vmm-%E8%BF%9B%E7%A8%8B%E9%A1%B5%E8%A1%A8%E5%8F%8D%E6%8E%A8%E8%84%8F%E9%A1%B5"><span class="toc-text">4.1 Host S1 标脏：通过
+VMM 进程页表反推脏页</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#pagemap_anon-%E6%A0%87%E8%84%8F-%E7%9A%84%E5%BD%A2%E6%88%90%E8%B7%AF%E5%BE%84%E4%B8%8E%E5%B1%80%E9%99%90"><span class="toc-text">pagemap_anon 标脏
+的形成路径与局限</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#soft-dirty-%E6%A0%87%E8%84%8F-%E7%9A%84%E6%97%B6%E9%97%B4%E7%AA%97%E5%8F%A3%E4%B8%8E%E6%80%A7%E8%83%BD%E4%BB%A3%E4%BB%B7"><span class="toc-text">soft-dirty 标脏
+的时间窗口与性能代价</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kvm-s2-%E6%A0%87%E8%84%8Fkvm-dirty-bitmap-vmm-atomicbitmap"><span class="toc-text">4.2 KVM S2
+标脏：KVM dirty bitmap + VMM AtomicBitmap</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81-vmm-atomicbitmap%E4%BB%A5-virtio-net-rx-%E4%B8%BA%E4%BE%8B"><span class="toc-text">为什么需要 VMM
+AtomicBitmap？（以 virtio-net RX 为例）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#s2-%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E5%BD%A2%E5%BC%8F"><span class="toc-text">S2 标脏的几种形式</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#manual-dirty-log%E5%88%86%E7%A6%BB-get-%E4%B8%8E-clear"><span class="toc-text">Manual dirty log：分离 GET 与
+CLEAR</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%8A%B6%E6%80%81%E5%88%86%E7%A6%BBfreshaccumulated-%E4%B8%8E-pending_vmm"><span class="toc-text">状态分离：fresh、accumulated
+与 pending_vmm</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#arm64-hdbsskvm-s2-%E6%A0%87%E8%84%8F%E7%9A%84%E7%A1%AC%E4%BB%B6%E5%8A%A0%E9%80%9F"><span class="toc-text">4.3 ARM64 HDBSS：KVM S2
+标脏的硬件加速</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BD%BF%E8%83%BD-hdbss-%E5%90%8E%E6%9D%83%E9%99%90%E4%BD%8D%E7%9A%84%E4%B8%89%E6%80%81%E7%BC%96%E7%A0%81%E4%B8%8E-buffer-%E6%9C%BA%E5%88%B6"><span class="toc-text">使能 HDBSS
+后权限位的三态编码与 Buffer 机制</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%A4%E4%BB%A3-hdbss-uapi-%E5%B7%AE%E5%BC%82%E5%88%87%E5%8B%BF%E6%B7%B7%E5%86%99"><span class="toc-text">两代 HDBSS UAPI
+差异（切勿混写）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#dbm-%E4%B8%8E%E6%96%87%E4%BB%B6%E5%BA%95-map_private-%E7%9A%84%E5%AE%89%E5%85%A8%E4%BF%AE%E5%A4%8D"><span class="toc-text">DBM 与文件底
+MAP_PRIVATE 的安全修复</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%AD%A3%E7%A1%AE%E6%80%A7%E8%BE%B9%E7%95%8C%E4%B8%8E%E6%80%A7%E8%83%BD%E8%80%83%E9%87%8F"><span class="toc-text">5. 正确性边界与性能考量</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%8C%83%E5%9B%B4%E8%AF%81%E6%8D%AE%E8%BE%B9%E7%95%8C%E4%B8%8E%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="toc-text">6. 范围、证据边界与参考资料</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%81%E6%8D%AE%E8%BE%B9%E7%95%8C"><span class="toc-text">6.1 证据边界</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#cube-pr-13-%E6%8F%90%E4%BA%A4%E5%88%97%E8%A1%A8"><span class="toc-text">6.2 Cube PR #13 提交列表</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BB%B6%E4%BC%B8%E5%8F%82%E8%80%83"><span class="toc-text">6.3 延伸参考</span></a></li></ol></li></ol>
             </div>
         
         <!-- sidebar -->
@@ -3318,8 +3406,8 @@ AtomicBitmap</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"
             
         
         <li class="archive-post-item">
-            <span class="archive-post-date">12/26</span>
-            <a class="archive-post-title" href="/2026/12/26/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F%E7%9A%84%E5%87%A0%E7%A7%8D%E6%96%B9%E5%BC%8F/">虚拟化：Cube ARM 增量快照标脏的几种方式</a>
+            <span class="archive-post-date">12/27</span>
+            <a class="archive-post-title" href="/2026/12/27/%E8%99%9A%E6%8B%9F%E5%8C%96-Cube-ARM%E5%A2%9E%E9%87%8F%E5%BF%AB%E7%85%A7%E6%A0%87%E8%84%8F-%E5%85%88%E5%88%86%E6%B8%85%E5%86%99%E5%85%A5%E8%B7%AF%E5%BE%84%E5%86%8D%E8%AE%A8%E8%AE%BA%E6%A0%87%E8%84%8F%E6%9C%BA%E5%88%B6/">虚拟化：Cube ARM 增量快照标脏：先分清写入路径，再讨论标脏机制</a>
         </li>
     
         
