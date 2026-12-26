@@ -1626,3 +1626,11 @@ sys.argv[0] = 'b4'
 from b4.command import cmd
 cmd()
 ```
+
+# 11. linux 内核编译
+
+编译带自定义名称的内核 rpm 包：
+
+```shell
+make rpm-pkg LOCALVERSION=my_new_kernel_name
+```

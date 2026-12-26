@@ -393,6 +393,9 @@ sudo perf trace -e irq:irq_handler_exit
 
 # 统计事件计数
 sudo perf stat -e irq:irq_handler_exit -a sleep 10
+
+# 在host中查看 guest 内核的 trace
+sudo perf kvm --guest --guestkallsyms=/path/to/guest/kallsyms record -a -F 2000 -g -o /path/to/host/trace.perf --sleep 10
 ```
 
 ## trace_printk

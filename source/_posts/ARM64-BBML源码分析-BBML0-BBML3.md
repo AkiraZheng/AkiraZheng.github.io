@@ -3,8 +3,8 @@ title: 'ARM64 BBML 源码分析:BBML0~BBML3'
 date: 2026-09-01 13:08:59
 tags:
 categories:
-    - 虚拟化
-    - 内存
+    - [虚拟化]
+    - [内存]
 ---
 
 
@@ -125,7 +125,7 @@ note bottom of SW : 并非每次写 PTE 都触发 BBM —— 只有\nOA/内存�
 @enduml
 ```
 
-其中，TLB entry 不只是"TLB 里的翻译缓存"——任何持有页表 entry 的结构都算,包括中间级 walk cache 和 walk 硬件的临时寄存器(原文见附录A RRVJDB);
+其中，TLB entry 不只是"TLB 里的翻译缓存"——任何持有页表 entry 的结构都算,包括中间级 walk cache 和 walk 硬件的临时寄存器(RRVJDB);
 
 **Per-CPU 私有 TLB**: MMU 是每核私有的,TLB(包括 L1 I/D-TLB 和 L2 unified TLB)也是每核私有、不共享。跨核同步靠 TLBI 广播(IS 后缀 = Inner Shareable)。
 
@@ -223,9 +223,7 @@ VA `0x12340000` 同时匹配 2MB 和 4KB 两条 entry 的过程:
 - 旧 4KB entry 只覆盖自己的页 → 对**兄弟页**的访问 miss → walk → 填充新 2MB entry;
 - 新 2MB entry 的覆盖范围包含旧 4KB entry 的页 → 同一 VA 双命中。
 
-那么我们就可以来假设，假设现在硬件不支持对 multi-hit 的处理（也就是不支持 BBML2），然后软件在实际处理过程中，如果不按严格的 **Break-Before-Make** 的顺序去做，就会出现 multi-hit 的情况，导致 TLB 根本不知道改选哪个 TLB entry，进而导致错误。
-
-因此，显而易见，我们可以通过构造一个打破 BBM 规则的例子（先 make 再 break ）来展示出现 multi-hit 的原因：
+如果硬件不支持 BBML2，且软件不按 BBM 顺序，比如先 make 再 break，就会产生 multi-hit：
 
 1. **初始**: 512 个连续 4KB 页(L2 Table → 512 个 L3 PTE)。CPU 之前访问过页 #0(VA 0x12340000) → TLB 缓存了 4KB entry(只覆盖页 #0)。
 2. **软件直接改页表**: L2 Table entry → Block entry(2MB)。**不 invalid、不 TLBI**。但硬件只实现 BBML0(无 BBML2 消解能力)。
@@ -237,7 +235,7 @@ VA `0x12340000` 同时匹配 2MB 和 4KB 两条 entry 的过程:
 
 <iframe src="/tlb-multihit/index.html" style="width:100%;height:680px;border:1px solid #ddd;border-radius:8px" title="TLB Multi-Hit 演示"></iframe>
 
-**BBML0 硬件对 multi-hit 的行为**: CONSTRAINED UNPREDICTABLE — 可能 TLB conflict abort,可能融合两条 entry 的属性(危险: 权限/内存类型拼凑),可能返回错误翻译。**系统出错!**
+**BBML0 硬件对 multi-hit 的处理方式**: CONSTRAINED UNPREDICTABLE — 可能 TLB conflict abort,可能融合两条 entry 的属性(危险: 权限/内存类型拼凑),可能返回错误翻译。**系统出错!**
 
 **这就是 BBM 存在的根本原因: 杜绝 multi-hit。**
 
@@ -253,7 +251,7 @@ VA `0x12340000` 同时匹配 2MB 和 4KB 两条 entry 的过程:
 
 既然 split 方向不会 multi-hit,为什么 RWHZWS 还要求 BBM?
 
-- **Stale entry 掩蔽后续 per-page 修改（占位，实际上还没搞懂为什么需要）**: Split 后软件通常要改单个 PTE 的权限/OA(如写保护脏页跟踪、remap 一页)。如果 stale 2MB entry 不失效,后续 per-page 修改对 hit 该 entry 的 PE 无效 → 数据损坏/权限绕过;
+- **Stale entry 掩蔽后续 per-page 修改(todo: 占个位，实际上并没有想清楚为什么split需要BBM)** : Split 后软件通常要改单个 PTE 的权限/OA（如写保护脏页跟踪）。如果 stale 2MB entry 不失效，后续 per-page 修改对 hit 该 entry 的 PE 无效 → 数据损坏/权限绕过;
 - **架构一刀切**: 架构不区分方向,统一要求 BBM 最安全。软件不用逐方向分析。
 
 ### 1.4 BBM 六步序列 (RDDMVT)
@@ -283,7 +281,7 @@ BBM 由两大阶段组成——先 **Break**(断旧,①~④)再 **Make**(建新,
 
 <img src=2026-09-03-22-09-42.png>
 
-从这个场景我们可以知道，在修改**OA**的场景下，如果不按 BBML0 的规则，此时 CPU0 已经修改了 VA 指向的 PA，而且也还没刷 TLBI，那么 CPU1 此时会命中旧的 TLB entry，进而踩空。
+从上图的经典场景我们可以知道，在修改**OA**的场景下，如果不按 BBML0 的规则，此时 CPU0 已经修改了 VA 指向的 PA，而且也还没刷 TLBI，那么 CPU1 此时会命中旧的 TLB entry，进而踩空。
 
 那么我们可以画一张图，来推导严格的 BBML0 规则下，同样是两个 cpu 竞争的场景，CPU1 在 BBML0 6 个步骤中任意一步骤去访问这个 VA 时，为什么绝对没问题：
 
@@ -304,7 +302,7 @@ BBM 由两大阶段组成——先 **Break**(断旧,①~④)再 **Make**(建新,
 
 **RWHZWS**(必须 BBM 的场景清单):多线程共用页表时,以下四类修改必须走 BBM 序列:
 
-| 必须走 BBM0 的页修改 |
+| 必须走 BBML0 的页修改场景 |
 |---|
 | 内存类型 / Shareability / Cacheability 变化 |
 | **OA 变化**,(新 OA 与旧 OA 的内存内容不一致，此时如果有 CPU 去访问旧 OA，就会导致踩空) |
@@ -315,16 +313,34 @@ BBM 由两大阶段组成——先 **Break**(断旧,①~④)再 **Make**(建新,
 
 权限修改走 **make-then-flush（先建后刷）**，与 BBM 方向相反（**flush-then-make(先断后建)**）。
 
-可以后刷的原因：新旧 entry 指向**同一个 OA、同样的内存类型**，唯一差别是权限——访问用哪个都是"一致的翻译"，不会 multi-match。但**仍需要 TLBI**来同步其它核的 TLB，保持缓存一致性。
+可以后刷的原因：
 
-代码佐证：`stage2_attr_walker()` 是真正执行原地改权限的路径。它直接 `pte &= ~attr_clr; pte |= attr_set`，然后 `stage2_try_set_pte()`（即 `WRITE_ONCE(*ptep, new)`，纯写，不走 break/make）。两个调用方都走这条路：
+- 新旧 entry 指向**同一个 OA、同样的内存类型**，唯一差别是权限，不会 multi-match
+- 但**仍需要 TLBI**：TLB 无硬件一致性（RFFWJK），其他核的旧权限 entry 需要软件驱逐
 
-- **`kvm_pgtable_stage2_wrprotect()`**（脏页跟踪写保护）：`stage2_update_leaf_attrs(clr=S2AP_W)` → 原地清写权限位，不 break；
-- **`kvm_pgtable_stage2_relax_perms()`**（permission fault 后放宽权限）：`stage2_update_leaf_attrs(set=S2AP_R|W)` → 原地写 → 然后 `__kvm_tlb_flush_vmid_ipa_nsh()`。典型的 **make-then-flush（先建后刷）**，与 BBM 方向相反。
+代码佐证——`stage2_attr_walker()` 原地改权限，不走 break/make：
+
+```
+kvm_pgtable_stage2_wrprotect()          // 脏页跟踪写保护
+  +-> stage2_update_leaf_attrs(clr=S2AP_W)
+        +-> stage2_attr_walker()
+              +-> pte &= ~attr_clr; pte |= attr_set
+              +-> stage2_try_set_pte()   // WRITE_ONCE, 纯写
+
+kvm_pgtable_stage2_relax_perms()        // permission fault 后放宽权限
+  +-> stage2_update_leaf_attrs(set=S2AP_R|W)
+        +-> stage2_attr_walker()         // 同上, 原地写
+  +-> __kvm_tlb_flush_vmid_ipa_nsh()    // make-then-flush, 与 BBM 方向相反
+```
 
 ### 1.6 TLBI、DSB 与 ISB
 
-- **TLBI(TLB Invalidation)**: ARM 的 TLB 维护指令族,软件操作 TLB 的**唯一接口**——只能驱逐缓存 entry,不能读、不能写入。本文频繁使用的几种:`TLBI IPAS2E1IS`(按 IPA 无效化 stage2 entry)、`TLBI VMALLE1IS`(无效化 EL1&0 翻译 regime 的全部 entry)、**IS 后缀** = Inner Shareable(广播到共享域内所有 PE)、**range 版**(FEAT_TLBIRANGE,按地址范围批量无效化)。
+- **TLBI（TLB Invalidation）**: ARM 的 TLB 维护指令族，软件操作 TLB 的**唯一接口**，只能驱逐缓存 entry，不能读、不能写入。本文频繁使用的几种：
+
+  - `TLBI IPAS2E1IS`: 按 IPA 无效化 stage2 entry
+  - `TLBI VMALLE1IS`: 无效化 EL1&0 翻译 regime 的全部 entry
+  - **IS 后缀** = Inner Shareable，广播到共享域内所有 PE
+  - **range 版**（FEAT_TLBIRANGE）: 按地址范围批量无效化
 - **DSB(Data Synchronization Barrier)**:它**之前的所有内存访问全部完成**之前,后续指令不执行。页表是 Inner Shareable 的,所以用 `DSB ISH`(覆盖共享该页表的所有核)。六步里三处 DSB 分别保证:② invalid entry 可见 → ④ TLBI 驱逐完成 → ⑥ 新 entry 可见。
 - **ISB(Instruction Synchronization Barrier)**:丢弃流水线中已预取的指令,之后的指令重新取指。用于**改系统寄存器后**(VTTBR/TCR/SCTLR)让修改对后续执行生效。
 
@@ -405,10 +421,10 @@ stop
 | 0b0010 | BBML2 | Level 2:支持改 block 大小 |
 | 0b0011 | BBML3 | Level 3:支持改 block 大小 |
 
-其中，**RPVTFW 规定，BBML1/2/3 的全部优化只覆盖两类修改：块大小变化 or Contiguous（本文暂未研究 Contiguous） bit 变化的场景**,其他三类修改(内存类型/OA/global 重叠)在任何硬件上（包括 BBML3），都只能走 BBML0 六步序列。
+其中，**RPVTFW 规定，BBML1/2/3 的全部优化只覆盖两类场景：块大小变化 or Contiguous bit 变化（本文暂未研究 Contiguous）的场景**,其他三类修改(内存类型/OA/global 重叠)在任何硬件上（包括 BBML3），都只能走 BBML0 六步序列。
 
-- 以 BBML2 为例，因为块大小变化不改变 OA，也不改变重要的属性位，VA 只想的到 OA 的映射关系不变，所以可以允许新旧 entry 同时存在于 TLB 中（先 make 再 TLBI），硬件可以消解 multi-hit，访问到旧 entry 也是无害的。
-- 而像 OA 这种，如果先 make 的话，旧 entry 仍然存在于 TLB 中，访问旧 OA 的 CPU 会踩空，所以必须走严格 BBML0。
+- 以 BBML2 为例，因为块大小变化不改变 OA，也不改变重要的属性位，VA 映射到 OA 的关系不变，所以可以允许新旧 entry 同时存在于 TLB 中（先 make 再 TLBI），硬件可以消解 multi-hit，**make 后访问到旧 entry 也是无害的。**
+- 而像修改 OA 这种，如果先 make 的话，旧 entry 仍然存在于 TLB 中，make 后访问旧 OA 的 CPU 会**踩空/踩错**，所以必须走严格 BBML0。
 
 <!-- > DDI 0487M.b 里 BBM 字段只定义到 0b0010 且"其余值保留";**0b0011(BBML3)来自 2025 Architecture Extensions**(内核 commit `267b481d0b94` 给出了文档链接)。 -->
 
@@ -445,7 +461,7 @@ stop
 
 - nT 在 VMSAv8-64 的 **Block descriptor**(bit[16])中，其中，**Table descriptor 和 L3 Page descriptor 没有 nT**位。
 
-- nT 的语义本质: nT 允许一个 valid 的 Block descriptor 参与页表 walk 翻译,但不允许在 nT=1 期间将 walk 的结果缓存到 TLB 中（当然，TLB 中旧的 entry 它管不了，所以旧 entry 在 make 之前依然可以安全使用）。
+- nT 的语义本质: **nT 允许**一个 valid 的 Block descriptor **参与页表 walk 翻译,但不允许在 nT=1 期间将 walk 的结果缓存到 TLB 中**（当然，TLB 中旧的 entry 它管不了，所以旧 entry 在 make 之前依然可以安全使用）。
 
 相关 spec 规则:
 
@@ -462,7 +478,12 @@ stop
 - **③ DSB**：确保 TLBI 全域完成。此后 TLB 空，但 walk 仍可读到 valid 的旧 entry（翻译有效、不缓存）——**空窗期无 fault**；
 - **④ 原子替换 + nT 1→0**：把旧 descriptor 替换为新 descriptor（如 Table↔Block），同时把 nT 清回 0。替换瞬间系统零副本，不会 multi-hit。替换后新 walk 开始正常缓存新 entry。
 
-> 为什么只需要一次 TLBI？nT=1 阻止的是 TLB **分配**（allocation）——包括 walk cache 和 walk 硬件临时寄存器（RRVJDB 的宽定义）。② TLBI + ③ DSB 之后系统已干净，nT=1 保证 ③→④ 期间不会再变脏，④ 替换时没有残留可清。SMMU spec IHI 0070H.a 3.21.1.2 给的序列包含第二次 TLBI，属于保守冗余——PE 侧合规实现不需要。
+<!-- > 为什么只需要一次 TLBI？
+
+- nT=1 阻止的是 TLB **分配**（allocation），包括 walk cache 和 walk 硬件临时寄存器（RRVJDB 的宽定义）
+- ② TLBI + ③ DSB 之后系统已干净
+- nT=1 保证 ③→④ 期间不会再变脏，④ 替换时没有残留可清
+- SMMU spec IHI 0070H.a 3.21.1.2 给的序列包含第二次 TLBI，属于保守冗余，PE 侧合规实现不需要 -->
 
 **TLB 状态时间线与空窗期**:
 
@@ -515,41 +536,29 @@ RKFLJB 第三条:软件**直接改页表（make）、不 invalid、不用 nT、�
 - **择优返回**:架构不规定返回旧还是新,只保证返回的是某一条 entry 的**完整**翻译;因为 BBML2 的前提是 RPVTFW(OA 和属性都没变,只变了粒度),旧 2MB 和新 4KB 的 OA + 属性本就一致,返回哪个都正确;
 - **abort：不返回**:abort 是报 TLB conflict abort **异常**,访问以异常结束。
 
-**最终 TLBI 与收敛**:
+**靠最终 TLBI 实现收敛**:
 
-**CPU 侧 BBML2 不禁止 TLB conflict abort**:
+BBML2 不禁止 TLB conflict abort（**IHYQMB**：不 TLBI 则可能 abort），所以收敛仍然要靠软件的最终 TLBI 或自然淘汰。最终 TLBI 清掉**新旧并存的所有 entry**。
+<!-- 
+- 旧 entry：拆页前缓存的
+- 新 entry：拆页后 walk 填充的
+- 未被覆盖的 stale entry 靠 TLB 自然淘汰（不保证时间，但正确性不受影响） -->
 
-- **IHYQMB**(不 TLBI 则可能 abort):改完不做 TLBI → TLB 可能存在多条同 IA entry,可产生 TLB conflict abort。
-
-也就是说,**BBML2 的收敛仍然要靠软件的最终 TLBI(或自然淘汰)**。典型模式:
-
-- 直接写入新 entry → (窗口期新旧并存, 硬件消解后果) → 调用者最终TLBI清掉新旧 → TLB 为空
-
-**最终 TLBI 清什么?**——清掉**新旧并存的所有 entry**:窗口期内 TLB 里有旧 entry(拆页前缓存的)+ 新 entry(拆页后 walk 填充的),最终 TLBI 把它们全部驱逐——之后下次访问 miss → walk 读到(已是新的)页表 → 填充新翻译;未被覆盖的 stale entry 靠 TLB 自然淘汰(不保证时间,但正确性不受影响)。
-
-> 对比:BBML0 六步里的 TLBI(第③步)只清**旧 entry**(因为新 entry 还没写入);
+> 对比：BBML0 六步里的 TLBI（第③步）只清**旧 entry**（因为新 entry 还没写入）；
 >
->BBML2/3 的最终 TLBI 清**新旧全部**(因为新 entry 早在直接写入时就进了 TLB)。
+> BBML2/3 的最终 TLBI 清**新旧全部**（因为新 entry 早在直接写入时就进了 TLB）。
 
-- **适用场景**:**仅限改 table/block 大小 (双向)** or **Contiguous bit 修改**。
+**适用场景**：仅限改 table/block 大小（双向）或 Contiguous bit 修改。内存类型/OA 变化等任何级别都必须走完整 BBM（RWHZWS 不豁免）。
 
-- 不适用的:内存类型/Cacheability 变化、OA 变化(remap)→ 任何级别都必须完整 BBM(RWHZWS 不豁免)。
+### 2.4 BBML3:BBML2 + 永不 abort
 
-### 2.4 BBML3:BBML2 + 永不 abort 的架构化
-
-**BBML3 就是 BBML2 的 noabort 方案吗？**
-
-<!-- ——是,分三层说:**
-
-1. **语义上**:BBML3 = BBML2 的全部放松(免 break、免 nT、免中间 TLBI)+ **"永不产生 TLB conflict abort"**。BBML2 允许实现选择 abort 路径;BBML3 把这条路径堵死,multi-hit 时硬件只能返回与任一编程值一致的结果。
-2. **历史上**:内核先有的是 `ARM64_HAS_BBML2_NOABORT`，当时架构只有 BBML0/1/2,内核只能用 **MIDR 白名单**逐个信任**不 abort**的 BBML2 实现;2025 Architecture Extensions 把这个约定架构化为 FEAT_BBML3(ID 编码 0b0011)后,内核 rename commit 原文:"As bbml2_noabort is functionally equivalent to bbml3, rename cpu/system_supports_bbml2_noabort to cpu/system_supports_bbml3"。
-3. **代码上**:检测函数先读 `ID_AA64MMFR2_EL1.BBM >= 3`,MIDR 白名单降级为 fallback(见第四章)。 -->
+BBML3 在 BBML2 基础上额外保证 multi-hit 时**永不产生 TLB conflict abort**——硬件只能返回与任一编程值一致的结果。
 
 **为什么 noabort 是刚需?**
 
 - 内核的大量关键路径(缺页处理、mTHP 折叠/展开)本身就运行在 abort 处理上下文中;
 - 这些路径里若触发 TLB conflict abort,就是**递归 abort**,无法恢复;
-- Mikołaj patch 2 的 commit message 说得直白:"Not causing aborts avoids us having to prove that no recursive faults can be induced in any path that uses BBML2, allowing its use for **arbitrary kernel mappings**."
+- Mikołaj patch 2 的 commit message 说得直白:"Not causing aborts avoids us having to prove that no recursive faults can be induced in any path that uses BBML2, allowing its use for **arbitrary kernel mappings**."（防止递归 abort，从而允许BBML2用于任意内核映射）
 
 **BBML3 的流程**:与 BBML2 完全一致(直接写入新 entry → 最终 TLBI 或自然淘汰),唯一区别是窗口期 multi-hit 时硬件**不会** abort。
 
@@ -596,7 +605,7 @@ KVM 的 stage2 是 **PE MMU 的第二级翻译**:VTTBR_EL2 指向页表,由 EL2 
 - **策略**:KVM **不检测** `ID_AA64MMFR2_EL1.BBM`,无条件按 BBML0 假设实现——在任何硬件上都正确,代价是每次拆页的 TLBI 开销和 fault 窗口;
 - **嵌套虚拟化**:KVM 还向 Guest 隐藏该字段(nested.c 的 `limit_nv_id_registers` 强制 Guest 看到 BBM=0),因为 S1/S2 由不同实体管理时 BBM 保证无法跨级维护。
 
-> 注意:KVM stage2 有两个**非 BBML 的 TLB 优化**——`stage2_unmap_defer_tlb_flush()`(FEAT_TLBIRANGE + FWB 时延迟到 walk 结束再用 range 版 TLBI 批量刷)和 `kvm_tlb_flush_vmid_range()`(range 版 TLBI 代替逐条)。这些是**TLB 指令层面的优化**(减少 TLBI 次数),不是 BBM 级别放松(仍然做完整 BBM 序列,只是把多次 TLBI 合并成一次 range 版)。`SKIP_BBM_TLBI` 仅用于 `create_unlinked()` 建离线子树(子树未挂载进 live 页表),与硬件 BBM 级别无关。
+> 注意：KVM stage2 有两个**非 BBML 的 TLB 优化**——`stage2_unmap_defer_tlb_flush()`（延迟到 walk 结束用 range 版 TLBI 批量刷）和 `kvm_tlb_flush_vmid_range()`（range 版代替逐条）。这些是 TLB 指令层面的优化，不是 BBM 级别放松。
 
 ### 3.1 触发场景
 
@@ -715,7 +724,7 @@ void __kvm_tlb_flush_vmid_ipa(struct kvm_s2_mmu *mmu,
 }
 ```
 
-代码注释解释了为什么连 S1 一起刷:"We have to ensure completion of the invalidation at Stage-2, since **a table walk on another CPU could refill a TLB with a complete (S1 + S2) walk based on the old Stage-2 mapping** if the Stage-1 invalidation happened first."(另一个 CPU 可能基于旧 S2 映射补全一次 S1+S2 完整 walk 并回填 TLB——组合翻译的缓存副本必须整体失效,这正是 RRVJDB"TLB entry 包括组合 S1+S2 信息的结构"的体现。)
+代码注释解释了为什么连 S1 一起刷：另一个 CPU 可能基于旧 S2 映射补全一次 S1+S2 完整 walk 并回填 TLB，所以组合翻译的缓存副本必须整体失效（RRVJDB：TLB entry 包括组合 S1+S2 信息的结构）。
 
 ```plantuml
 @startuml
@@ -763,9 +772,9 @@ SW -> TLB : guest访问miss\n→ walk新页表 → 填充4KB entry
 
 | # | 场景 | 函数 | 优化内容 | 侧 |
 |---|---|---|---|---|
-| 1 | mTHP contig PTE 折叠/展开 | `contpte_convert()` | 跳过中间 TLBI（最核心场景） | CPU MM（stage1） |
-| 2 | 线性映射三件套 | `force_pte_mapping()` / `arch_kfence_init_pool()` / `linear_map_split_to_ptes()` | 保留 block mapping + 拆页后跳过 TLBI + 混合拓扑握手 | CPU MM（stage1） |
-| 3 | SMMU SVA | `arm_smmu_sva_supported()` | CPU+SMMU 双侧 noabort 才启用（共享页表时 multi-hit 不 abort） | SMMU + CPU MM |
+| 1 | mTHP contig PTE 折叠/展开 | `contpte_convert()` | 跳过中间 TLBI（最核心场景） | CPU MMU（stage1） |
+| 2 | 线性映射三件套 | `force_pte_mapping()` / `arch_kfence_init_pool()` / `linear_map_split_to_ptes()` | 保留 block mapping + 拆页后跳过 TLBI + 混合拓扑握手 | CPU MMU（stage1） |
+| 3 | SMMU SVA | `arm_smmu_sva_supported()` | CPU+SMMU 双侧 noabort 才启用（共享页表时 multi-hit 不 abort） | SMMU + CPU MMU |
 
 > 前 3 项都由 `system_supports_bbml3()` 判断是否启用,主线已合入;KVM BBML3 RFC 见第五章。
 

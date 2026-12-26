@@ -509,14 +509,65 @@ Open this link in your browser https://vscode.dev/tunnel/openeuler-vm/xxx
 
 之后只要在 guest 中运行`./code tunnel`即可。
 
-# vmware 中给虚拟机增加存储
+# 七、vmware 中给虚拟机磁盘扩容
 
-先把虚机关机了，然后增加它的磁盘空间：
+先把虚机**完全关机**（不能挂起），在 **虚拟机->设置->硬盘** 里扩大磁盘空间，比如从 70G 扩到 90G，然后开机。
 
-此时增加完重启虚机后，实际上还没挂到虚机中，在虚机中`df -h`就可以看出并没有扩容，因此我们要在虚机里把扩容的盘新增进去：
+开机后 `df -h` 会发现根分区并没有变大：VMware 扩的只是最底层的虚拟磁盘，虚机里的分区表、LVM、文件系统的边界都还是旧的。openEuler 默认安装使用 LVM，根分区从下到上叠了四层，每层都要单独扩一次。先用 `lsblk` 看清分层：
 
 ```shell
 lsblk
+```
+
+```shell
+NAME               MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+nvme0n1            259:0    0   90G  0 disk
+├─nvme0n1p1        259:1    0  600M  0 part /boot/efi
+├─nvme0n1p2        259:2    0    1G  0 part /boot
+└─nvme0n1p3        259:3    0 68.4G  0 part
+  ├─openeuler-root 253:0    0 64.5G  0 lvm  /
+  └─openeuler-swap 253:1    0   3.9G  0 lvm  [SWAP]
+```
+
+磁盘已经是 90G，但 LVM 分区 `nvme0n1p3` 还是 68.4G，多出来的 20G 没有被认领。四层结构自底向上依次扩：
+
+```shell
+nvme0n1  (disk 90G)                 <- vmware expands this layer
+ +-- nvme0n1p3  (part 68.4G)        <- 1. resizepart  -> 88.4G
+     +-- VG openeuler (68.4G)       <- 2. pvresize    -> 88.4G
+         +-- LV root (64.5G)        <- 3. lvextend    -> 84.5G
+             +-- ext4 on / (64G)    <- 4. resize2fs   -> 83G
+```
+
+**1. 扩分区**：`nvme0n1p3` 是磁盘上最后一个分区，可以在线扩到磁盘末尾：
+
+```shell
+parted -s /dev/nvme0n1 resizepart 3 100%
+partprobe /dev/nvme0n1
+```
+
+**2. 扩物理卷**：让卷组 `openeuler` 识别到分区新增的空间：
+
+```shell
+pvresize /dev/nvme0n1p3
+```
+
+**3. 扩逻辑卷**：把卷组的空闲空间全部分给根逻辑卷：
+
+```shell
+lvextend -l +100%FREE /dev/mapper/openeuler-root
+```
+
+**4. 扩文件系统**：ext4 支持在线扩容，根分区挂载中执行也无需重启：
+
+```shell
+resize2fs /dev/mapper/openeuler-root
+```
+
+最后 `df -h /` 验证，根分区已从 64G 变成 83G：
+
+```shell
+/dev/mapper/openeuler-root   83G   58G   22G   73% /
 ```
 
 # 附件

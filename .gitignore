@@ -9,3 +9,4 @@ _multiconfig.yml
 _config.yml
 .claude/
 .opencode/
+.vscode/
