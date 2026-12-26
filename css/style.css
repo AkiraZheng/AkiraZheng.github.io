@@ -9,3 +9,7 @@
 /* widen article column: let wide tables/code scroll instead of being clipped */
 .article-entry{overflow-x:auto}
 .article-entry pre{overflow-x:auto}
+/* Mermaid diagrams: light canvas, dark text (do not inherit code-block colors) */
+.article-entry pre.mermaid,.abstract-content pre.mermaid{background:#f8f8f8;color:#333;padding:.75rem;border-radius:.5rem;text-shadow:none;line-height:normal}
+.article-entry pre.mermaid code,.article-entry pre.mermaid svg,.abstract-content pre.mermaid code,.abstract-content pre.mermaid svg{background:none;color:inherit}
+.article-entry pre.mermaid svg,.abstract-content pre.mermaid svg{max-width:100%;height:auto}
