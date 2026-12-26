@@ -200,14 +200,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227e" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227e" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227e" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227e" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227e" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -502,15 +502,6 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
-    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
-    
-        <details class="toc-inline">
-            <summary class="toc-inline-summary">目录</summary>
-            <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%B9%B6%E5%8F%91%E6%A8%A1%E5%BC%8F"><span class="toc-text">一、并发模式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8Creactor%E6%A8%A1%E5%BC%8F"><span class="toc-text">二、Reactor模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%BC%8F%E4%B8%80%E5%8D%95reactor%E5%8D%95%E7%BA%BF%E7%A8%8B"><span class="toc-text">模式一：单Reactor单线程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%BC%8F%E4%BA%8C-%E5%8D%95reactor-%E7%BA%BF%E7%A8%8B%E6%B1%A0thread-pool%E5%A4%9A%E7%BA%BF%E7%A8%8B"><span class="toc-text">模式二: 单Reactor +
-线程池(Thread Pool)（多线程）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%BC%8F%E4%B8%89-muduo-%E7%BB%9C%E5%BA%93%E4%B8%AD%E6%89%80%E6%8F%90%E5%87%BA%E7%9A%84-multi-reactor-%E5%B9%B6%E5%8F%91%E6%A1%86%E6%9E%B6-%E7%BA%BF%E7%A8%8B%E6%B1%A0%E5%AE%9E%E7%8E%B0"><span class="toc-text">模式三:
-muduo ⽹络库中所提出的 Multi-Reactor 并发框架 + 线程池实现</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89proactor%E6%A8%A1%E5%BC%8F"><span class="toc-text">三、Proactor模式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E6%80%BB%E7%BB%93"><span class="toc-text">四、总结</span></a></li></ol>
-        </details>
-    
     <article class="article-entry">
         <h2 id="一并发模式">一、并发模式</h2>
 <p>当处理并发客户端的请求时，最直接的想法就是使用多线程来解决，但是线程完成业务逻辑后就销毁，不断地创建销毁会造成很大的性能开销，因此选择优化为采用<strong>线程池来处理业务</strong>，那么线程池该如何高效地处理业务呢?我们需要选择适合地并发模式来实现</p>
@@ -751,6 +742,27 @@ Proactor 模式下，快递员直接将快递送到你家门口，然后通知�
 </footer>
 
         </div>
+        <!-- toc: fixed overlay on the right, collapsed to a tab until clicked -->
+        
+            <div class="toc-wrapper toc-wrapper-loding toc-hide-children" style=
+
+
+
+
+
+
+
+    top:50vh;
+
+>
+                <div class="toc-catalog">
+                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
+                </div>
+                <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%B9%B6%E5%8F%91%E6%A8%A1%E5%BC%8F"><span class="toc-text">一、并发模式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8Creactor%E6%A8%A1%E5%BC%8F"><span class="toc-text">二、Reactor模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%BC%8F%E4%B8%80%E5%8D%95reactor%E5%8D%95%E7%BA%BF%E7%A8%8B"><span class="toc-text">模式一：单Reactor单线程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%BC%8F%E4%BA%8C-%E5%8D%95reactor-%E7%BA%BF%E7%A8%8B%E6%B1%A0thread-pool%E5%A4%9A%E7%BA%BF%E7%A8%8B"><span class="toc-text">模式二: 单Reactor +
+线程池(Thread Pool)（多线程）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%BC%8F%E4%B8%89-muduo-%E7%BB%9C%E5%BA%93%E4%B8%AD%E6%89%80%E6%8F%90%E5%87%BA%E7%9A%84-multi-reactor-%E5%B9%B6%E5%8F%91%E6%A1%86%E6%9E%B6-%E7%BA%BF%E7%A8%8B%E6%B1%A0%E5%AE%9E%E7%8E%B0"><span class="toc-text">模式三:
+muduo ⽹络库中所提出的 Multi-Reactor 并发框架 + 线程池实现</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89proactor%E6%A8%A1%E5%BC%8F"><span class="toc-text">三、Proactor模式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E6%80%BB%E7%BB%93"><span class="toc-text">四、总结</span></a></li></ol>
+            </div>
+        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3042,9 +3054,9 @@ Proactor 模式下，快递员直接将快递送到你家门口，然后通知�
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227d"></script>
+        <script src="/scripts/main.js?v=20261227e"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227d"></script>
+        <script src="/scripts/dark.js?v=20261227e"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3068,7 +3080,7 @@ Proactor 模式下，快递员直接将快递送到你家门口，然后通知�
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227d" defer></script>
+            <script src="/scripts/search.js?v=20261227e" defer></script>
         
         <!-- busuanzi -->
         
@@ -3078,7 +3090,7 @@ Proactor 模式下，快递员直接将快递送到你家门口，然后通知�
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227d" async></script>
+            <script src="/scripts/share.js?v=20261227e" async></script>
         
         <!-- mermaid -->
         

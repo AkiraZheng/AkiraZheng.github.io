@@ -197,14 +197,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227e" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227e" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227e" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227e" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227e" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -499,13 +499,6 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
-    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
-    
-        <details class="toc-inline">
-            <summary class="toc-inline-summary">目录</summary>
-            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#vmsa"><span class="toc-text">VMSA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#mmu"><span class="toc-text">MMU</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E5%88%9D%E5%A7%8B%E5%8C%96-mmu"><span class="toc-text">二、初始化 MMU</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E8%AE%BF%E9%97%AE%E6%B5%8B%E8%AF%95"><span class="toc-text">三、访问测试</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%AE%9E%E9%AA%8C%E4%BA%8Cdump-%E9%A1%B5%E8%A1%A8"><span class="toc-text">实验二：dump 页表</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%AE%9A%E4%B9%89%E6%89%93%E5%8D%B0%E5%86%85%E5%AE%B9-%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84"><span class="toc-text">一、定义打印内容-数据结构</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E9%81%8D%E5%8E%86%E9%A1%B5%E8%A1%A8%E5%B9%B6%E6%89%93%E5%8D%B0"><span class="toc-text">二、遍历页表并打印</span></a></li></ol></li></ol>
-        </details>
-    
     <article class="article-entry">
         <p>内存管理的基础内容可以看另一篇博客：<a href="https://akirazheng.github.io/2025/11/04/ARM64%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86/">内存管理篇</a></p>
 <h1 id="vmsa">VMSA</h1>
@@ -954,6 +947,25 @@ TLB</li>
 </footer>
 
         </div>
+        <!-- toc: fixed overlay on the right, collapsed to a tab until clicked -->
+        
+            <div class="toc-wrapper toc-wrapper-loding toc-hide-children" style=
+
+
+
+
+
+
+
+    top:50vh;
+
+>
+                <div class="toc-catalog">
+                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
+                </div>
+                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#vmsa"><span class="toc-text">VMSA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#mmu"><span class="toc-text">MMU</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E5%88%9D%E5%A7%8B%E5%8C%96-mmu"><span class="toc-text">二、初始化 MMU</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E8%AE%BF%E9%97%AE%E6%B5%8B%E8%AF%95"><span class="toc-text">三、访问测试</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%AE%9E%E9%AA%8C%E4%BA%8Cdump-%E9%A1%B5%E8%A1%A8"><span class="toc-text">实验二：dump 页表</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%AE%9A%E4%B9%89%E6%89%93%E5%8D%B0%E5%86%85%E5%AE%B9-%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84"><span class="toc-text">一、定义打印内容-数据结构</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E9%81%8D%E5%8E%86%E9%A1%B5%E8%A1%A8%E5%B9%B6%E6%89%93%E5%8D%B0"><span class="toc-text">二、遍历页表并打印</span></a></li></ol></li></ol>
+            </div>
+        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3245,9 +3257,9 @@ TLB</li>
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227d"></script>
+        <script src="/scripts/main.js?v=20261227e"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227d"></script>
+        <script src="/scripts/dark.js?v=20261227e"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3271,7 +3283,7 @@ TLB</li>
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227d" defer></script>
+            <script src="/scripts/search.js?v=20261227e" defer></script>
         
         <!-- busuanzi -->
         
@@ -3281,7 +3293,7 @@ TLB</li>
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227d" async></script>
+            <script src="/scripts/share.js?v=20261227e" async></script>
         
         <!-- mermaid -->
         

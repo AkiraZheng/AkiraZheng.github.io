@@ -199,14 +199,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227e" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227e" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227e" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227e" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227e" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -501,31 +501,6 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
-    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
-    
-        <details class="toc-inline">
-            <summary class="toc-inline-summary">目录</summary>
-            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E5%8D%95vf%E9%97%AE%E9%A2%98"><span class="toc-text">一、单VF问题</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E6%8F%8F%E8%BF%B0"><span class="toc-text">1. 问题描述</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B4%A9%E6%BA%83%E6%97%A5%E5%BF%97"><span class="toc-text">1.1 崩溃日志</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#pci-%E6%9E%9A%E4%B8%BE%E5%B7%AE%E5%BC%82"><span class="toc-text">1.2 PCI 枚举差异</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E5%88%86%E6%9E%90"><span class="toc-text">2. 问题分析</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#hisi_acc-%E9%A9%B1%E5%8A%A8%E6%88%AA%E6%96%AD-bar2-%E4%B8%BA-32kb"><span class="toc-text">2.1 hisi_acc 驱动截断 BAR2 为
-32KB</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kb-64kb-page_size-mmap-%E5%A4%B1%E8%B4%A5-%E6%97%A0-s2"><span class="toc-text">2.2 32KB &lt; 64KB PAGE_SIZE
-→ mmap 失败 → 无 S2</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#mmap-%E5%A4%B1%E8%B4%A5%E5%90%8E-bar2-%E5%9C%A8%E5%90%84%E5%B1%82%E7%9A%84%E7%8A%B6%E6%80%81"><span class="toc-text">2.3 mmap 失败后 BAR2
-在各层的状态</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#pci-%E5%8F%B0%E8%B4%A6%E8%AE%B0%E5%BD%95-gpa"><span class="toc-text">2.3.1 PCI 台账记录 GPA</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#mr-%E6%A0%91%E5%8F%AA%E6%9C%89-io-%E5%B1%82%E6%B2%A1%E6%9C%89-ram_device-%E5%B1%82"><span class="toc-text">2.3.2 MR 树：只有 IO 层，没有
-ram_device 层</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#flatview%E6%9C%89-io-section%E4%BD%86-mr-ramfalse"><span class="toc-text">2.3.3 FlatView：有 IO
-section，但 mr-&gt;ram&#x3D;false</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#kvm-memslot-%E5%92%8C-qemu-kvmslot%E9%83%BD%E4%B8%8D%E5%88%9B%E5%BB%BA"><span class="toc-text">2.3.4 KVM memslot 和 QEMU
-KVMSlot：都不创建</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#gpa-%E5%9C%A8-mmio-%E4%BB%BF%E7%9C%9F%E4%B8%AD%E7%9A%84%E4%BD%9C%E7%94%A8"><span class="toc-text">2.4 GPA 在 MMIO 仿真中的作用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8D%95%E5%AF%84%E5%AD%98%E5%99%A8-ldr-%E7%9A%84-mmio-%E4%BB%BF%E7%9C%9F%E8%B7%AF%E5%BE%84-isv1"><span class="toc-text">2.5 单寄存器 ldr 的 MMIO
-仿真路径 (ISV&#x3D;1)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#ldp-128-bit-%E6%8C%87%E4%BB%A4-isv0-%E6%97%A0%E6%B3%95-mmio-%E4%BB%BF%E7%9C%9F-sea"><span class="toc-text">2.6 ldp 128-bit 指令
-ISV&#x3D;0 → 无法 MMIO 仿真 → SEA</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%95%85%E9%9A%9C%E9%93%BE"><span class="toc-text">2.7 完整故障链</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88-vfio-pci-%E6%AD%A3%E5%B8%B8"><span class="toc-text">2.8 为什么 vfio-pci 正常</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E6%9D%A1-mmio-%E8%AE%BF%E9%97%AE%E8%B7%AF%E5%BE%84%E5%AF%B9%E6%AF%94"><span class="toc-text">2.9 三条 MMIO 访问路径对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%A8%E6%B5%81%E7%A8%8B%E6%80%BB%E8%A7%88%E6%AD%A3%E5%B8%B8%E8%B7%AF%E5%BE%84-vs-%E6%95%85%E9%9A%9C%E8%B7%AF%E5%BE%84"><span class="toc-text">2.10 全流程总览：正常路径 vs
-故障路径</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88"><span class="toc-text">3. 解决方案</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8E%A8%E8%8D%90%E6%96%B9%E6%A1%88%E4%BF%AE%E6%94%B9-hisi_acc_vfio_pci_mmap-%E6%A3%80%E6%9F%A5"><span class="toc-text">3.1 推荐方案：修改
-hisi_acc_vfio_pci_mmap 检查</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9B%BF%E4%BB%A3%E6%96%B9%E6%A1%88"><span class="toc-text">3.2 替代方案</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E6%96%B9%E6%A1%88a-%E6%8E%A8%E8%8D%90%E6%96%B9%E6%A1%88%E6%95%88%E6%9E%9C"><span class="toc-text">3.3 修复后全流程（方案A
-推荐方案效果）</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8C%E5%A4%9Avf%E9%97%AE%E9%A2%98"><span class="toc-text">二、多VF问题</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E6%8F%8F%E8%BF%B0-1"><span class="toc-text">1. 问题描述</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E8%B1%A1"><span class="toc-text">1.1 现象</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E7%96%91%E9%97%AE"><span class="toc-text">1.2 核心疑问</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E5%88%86%E6%9E%90-1"><span class="toc-text">2. 问题分析</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#guest-%E6%8C%89-32kb-%E5%88%86%E9%85%8D-gpa"><span class="toc-text">2.1 Guest 按 32KB 分配 GPA</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#vfio_sub_page_bar_update_mapping-%E6%89%A9%E5%BC%A0%E4%B8%8E%E9%99%90%E5%88%B6"><span class="toc-text">2.2
-vfio_sub_page_bar_update_mapping 扩张与限制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#flatview-%E6%88%AA%E6%96%AD%E4%B8%A4%E4%B8%AA-32kb-section"><span class="toc-text">2.3 FlatView 截断：两个 32KB
-section</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kvm_align_section-%E6%8B%92%E7%BB%9D%E4%B8%A4%E4%B8%AA-section"><span class="toc-text">2.4 kvm_align_section
-拒绝两个 section</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%95%85%E9%9A%9C%E9%93%BE%E5%88%86%E9%98%B6%E6%AE%B5"><span class="toc-text">2.5 完整故障链（分阶段）</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-avf1-probes2-%E5%BB%BA%E5%A5%BD%E6%AD%A3%E5%B8%B8"><span class="toc-text">阶段 A：VF1 probe，S2
-建好（正常）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-bvf2-probeflatview-%E6%88%AA%E6%96%AD-%E4%B8%A4%E4%B8%AA-vf-memslot-%E5%85%A8%E4%B8%A2"><span class="toc-text">阶段 B：VF2
-probe，FlatView 截断 → 两个 VF memslot 全丢</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%9C%80%E7%BB%88%E7%A8%B3%E5%AE%9A%E7%8A%B6%E6%80%81"><span class="toc-text">最终稳定状态</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%A8%E6%B5%81%E7%A8%8B-plantuml-%E6%97%B6%E5%BA%8F%E5%9B%BE"><span class="toc-text">2.6 全流程 PlantUML 时序图</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88-1"><span class="toc-text">3. 解决方案</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8E%A8%E8%8D%90%E6%96%B9%E6%A1%88pcie-root-port-%E9%9A%94%E7%A6%BB"><span class="toc-text">3.1 推荐方案：PCIe Root Port
-隔离</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9B%BF%E4%BB%A3%E6%96%B9%E6%A1%88%E4%BF%AE%E6%94%B9-hisi_acc_get_resource_len"><span class="toc-text">3.2 替代方案：修改
-hisi_acc_get_resource_len</span></a></li></ol></li></ol></li></ol>
-        </details>
-    
     <article class="article-entry">
         <h1 id="一单vf问题">一、单VF问题</h1>
 <p>host 和 guest的基础页大小：<strong>64KB PAGE_SIZE</strong></p>
@@ -1151,6 +1126,43 @@ Guest，存在安全隐患。当前仍推荐 Root Port 隔离方案。</p>
 </footer>
 
         </div>
+        <!-- toc: fixed overlay on the right, collapsed to a tab until clicked -->
+        
+            <div class="toc-wrapper toc-wrapper-loding toc-hide-children" style=
+
+
+
+
+
+
+
+    top:50vh;
+
+>
+                <div class="toc-catalog">
+                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
+                </div>
+                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E5%8D%95vf%E9%97%AE%E9%A2%98"><span class="toc-text">一、单VF问题</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E6%8F%8F%E8%BF%B0"><span class="toc-text">1. 问题描述</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B4%A9%E6%BA%83%E6%97%A5%E5%BF%97"><span class="toc-text">1.1 崩溃日志</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#pci-%E6%9E%9A%E4%B8%BE%E5%B7%AE%E5%BC%82"><span class="toc-text">1.2 PCI 枚举差异</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E5%88%86%E6%9E%90"><span class="toc-text">2. 问题分析</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#hisi_acc-%E9%A9%B1%E5%8A%A8%E6%88%AA%E6%96%AD-bar2-%E4%B8%BA-32kb"><span class="toc-text">2.1 hisi_acc 驱动截断 BAR2 为
+32KB</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kb-64kb-page_size-mmap-%E5%A4%B1%E8%B4%A5-%E6%97%A0-s2"><span class="toc-text">2.2 32KB &lt; 64KB PAGE_SIZE
+→ mmap 失败 → 无 S2</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#mmap-%E5%A4%B1%E8%B4%A5%E5%90%8E-bar2-%E5%9C%A8%E5%90%84%E5%B1%82%E7%9A%84%E7%8A%B6%E6%80%81"><span class="toc-text">2.3 mmap 失败后 BAR2
+在各层的状态</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#pci-%E5%8F%B0%E8%B4%A6%E8%AE%B0%E5%BD%95-gpa"><span class="toc-text">2.3.1 PCI 台账记录 GPA</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#mr-%E6%A0%91%E5%8F%AA%E6%9C%89-io-%E5%B1%82%E6%B2%A1%E6%9C%89-ram_device-%E5%B1%82"><span class="toc-text">2.3.2 MR 树：只有 IO 层，没有
+ram_device 层</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#flatview%E6%9C%89-io-section%E4%BD%86-mr-ramfalse"><span class="toc-text">2.3.3 FlatView：有 IO
+section，但 mr-&gt;ram&#x3D;false</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#kvm-memslot-%E5%92%8C-qemu-kvmslot%E9%83%BD%E4%B8%8D%E5%88%9B%E5%BB%BA"><span class="toc-text">2.3.4 KVM memslot 和 QEMU
+KVMSlot：都不创建</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#gpa-%E5%9C%A8-mmio-%E4%BB%BF%E7%9C%9F%E4%B8%AD%E7%9A%84%E4%BD%9C%E7%94%A8"><span class="toc-text">2.4 GPA 在 MMIO 仿真中的作用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8D%95%E5%AF%84%E5%AD%98%E5%99%A8-ldr-%E7%9A%84-mmio-%E4%BB%BF%E7%9C%9F%E8%B7%AF%E5%BE%84-isv1"><span class="toc-text">2.5 单寄存器 ldr 的 MMIO
+仿真路径 (ISV&#x3D;1)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#ldp-128-bit-%E6%8C%87%E4%BB%A4-isv0-%E6%97%A0%E6%B3%95-mmio-%E4%BB%BF%E7%9C%9F-sea"><span class="toc-text">2.6 ldp 128-bit 指令
+ISV&#x3D;0 → 无法 MMIO 仿真 → SEA</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%95%85%E9%9A%9C%E9%93%BE"><span class="toc-text">2.7 完整故障链</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88-vfio-pci-%E6%AD%A3%E5%B8%B8"><span class="toc-text">2.8 为什么 vfio-pci 正常</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E6%9D%A1-mmio-%E8%AE%BF%E9%97%AE%E8%B7%AF%E5%BE%84%E5%AF%B9%E6%AF%94"><span class="toc-text">2.9 三条 MMIO 访问路径对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%A8%E6%B5%81%E7%A8%8B%E6%80%BB%E8%A7%88%E6%AD%A3%E5%B8%B8%E8%B7%AF%E5%BE%84-vs-%E6%95%85%E9%9A%9C%E8%B7%AF%E5%BE%84"><span class="toc-text">2.10 全流程总览：正常路径 vs
+故障路径</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88"><span class="toc-text">3. 解决方案</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8E%A8%E8%8D%90%E6%96%B9%E6%A1%88%E4%BF%AE%E6%94%B9-hisi_acc_vfio_pci_mmap-%E6%A3%80%E6%9F%A5"><span class="toc-text">3.1 推荐方案：修改
+hisi_acc_vfio_pci_mmap 检查</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9B%BF%E4%BB%A3%E6%96%B9%E6%A1%88"><span class="toc-text">3.2 替代方案</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E6%96%B9%E6%A1%88a-%E6%8E%A8%E8%8D%90%E6%96%B9%E6%A1%88%E6%95%88%E6%9E%9C"><span class="toc-text">3.3 修复后全流程（方案A
+推荐方案效果）</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8C%E5%A4%9Avf%E9%97%AE%E9%A2%98"><span class="toc-text">二、多VF问题</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E6%8F%8F%E8%BF%B0-1"><span class="toc-text">1. 问题描述</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E8%B1%A1"><span class="toc-text">1.1 现象</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E7%96%91%E9%97%AE"><span class="toc-text">1.2 核心疑问</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98%E5%88%86%E6%9E%90-1"><span class="toc-text">2. 问题分析</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#guest-%E6%8C%89-32kb-%E5%88%86%E9%85%8D-gpa"><span class="toc-text">2.1 Guest 按 32KB 分配 GPA</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#vfio_sub_page_bar_update_mapping-%E6%89%A9%E5%BC%A0%E4%B8%8E%E9%99%90%E5%88%B6"><span class="toc-text">2.2
+vfio_sub_page_bar_update_mapping 扩张与限制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#flatview-%E6%88%AA%E6%96%AD%E4%B8%A4%E4%B8%AA-32kb-section"><span class="toc-text">2.3 FlatView 截断：两个 32KB
+section</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#kvm_align_section-%E6%8B%92%E7%BB%9D%E4%B8%A4%E4%B8%AA-section"><span class="toc-text">2.4 kvm_align_section
+拒绝两个 section</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%95%85%E9%9A%9C%E9%93%BE%E5%88%86%E9%98%B6%E6%AE%B5"><span class="toc-text">2.5 完整故障链（分阶段）</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-avf1-probes2-%E5%BB%BA%E5%A5%BD%E6%AD%A3%E5%B8%B8"><span class="toc-text">阶段 A：VF1 probe，S2
+建好（正常）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%98%B6%E6%AE%B5-bvf2-probeflatview-%E6%88%AA%E6%96%AD-%E4%B8%A4%E4%B8%AA-vf-memslot-%E5%85%A8%E4%B8%A2"><span class="toc-text">阶段 B：VF2
+probe，FlatView 截断 → 两个 VF memslot 全丢</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%9C%80%E7%BB%88%E7%A8%B3%E5%AE%9A%E7%8A%B6%E6%80%81"><span class="toc-text">最终稳定状态</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%A8%E6%B5%81%E7%A8%8B-plantuml-%E6%97%B6%E5%BA%8F%E5%9B%BE"><span class="toc-text">2.6 全流程 PlantUML 时序图</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88-1"><span class="toc-text">3. 解决方案</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8E%A8%E8%8D%90%E6%96%B9%E6%A1%88pcie-root-port-%E9%9A%94%E7%A6%BB"><span class="toc-text">3.1 推荐方案：PCIe Root Port
+隔离</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9B%BF%E4%BB%A3%E6%96%B9%E6%A1%88%E4%BF%AE%E6%94%B9-hisi_acc_get_resource_len"><span class="toc-text">3.2 替代方案：修改
+hisi_acc_get_resource_len</span></a></li></ol></li></ol></li></ol>
+            </div>
+        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3442,9 +3454,9 @@ Guest，存在安全隐患。当前仍推荐 Root Port 隔离方案。</p>
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227d"></script>
+        <script src="/scripts/main.js?v=20261227e"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227d"></script>
+        <script src="/scripts/dark.js?v=20261227e"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3468,7 +3480,7 @@ Guest，存在安全隐患。当前仍推荐 Root Port 隔离方案。</p>
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227d" defer></script>
+            <script src="/scripts/search.js?v=20261227e" defer></script>
         
         <!-- busuanzi -->
         
@@ -3478,7 +3490,7 @@ Guest，存在安全隐患。当前仍推荐 Root Port 隔离方案。</p>
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227d" async></script>
+            <script src="/scripts/share.js?v=20261227e" async></script>
         
         <!-- mermaid -->
         

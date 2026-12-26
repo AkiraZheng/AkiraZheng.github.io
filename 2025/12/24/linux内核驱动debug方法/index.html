@@ -203,14 +203,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227e" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227e" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227e" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227e" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227e" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -505,16 +505,6 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
-    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
-    
-        <details class="toc-inline">
-            <summary class="toc-inline-summary">目录</summary>
-            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%80%9A%E7%94%A8%E6%93%8D%E4%BD%9C"><span class="toc-text">通用操作</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%87%E6%BB%A4"><span class="toc-text">过滤</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E6%9C%89%E5%93%AA%E4%BA%9B%E5%8F%AF%E7%94%A8%E7%9A%84-trace-events"><span class="toc-text">查看有哪些可用的 trace
-events</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#set_event-%E8%AE%BE%E7%BD%AE%E8%B7%9F%E8%B8%AA%E7%9A%84%E4%BA%8B%E4%BB%B6"><span class="toc-text">set_event 设置跟踪的事件</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#kprobe"><span class="toc-text">kprobe</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B"><span class="toc-text">查看</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A6%81%E7%94%A8%E6%89%80%E6%9C%89%E5%B7%B2%E5%AD%98%E5%9C%A8%E7%9A%84-kprobe-%E4%BA%8B%E4%BB%B6"><span class="toc-text">禁用所有已存在的 kprobe 事件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B7%BB%E5%8A%A0-kprobe-%E4%BA%8B%E4%BB%B6%E5%88%B0-kprobe_events"><span class="toc-text">添加 kprobe 事件到
-kprobe_events</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%87%E6%BB%A4%E7%A6%81%E6%AD%A2%E8%BE%93%E5%87%BA%E8%B0%83%E7%94%A8%E6%A0%88"><span class="toc-text">过滤、禁止输出调用栈</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%90%AF%E5%8A%A8%E8%BF%BD%E8%B8%AA"><span class="toc-text">启动追踪</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E8%BE%93%E5%87%BA"><span class="toc-text">查看输出</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%81%9C%E6%AD%A2%E8%BF%BD%E8%B8%AA"><span class="toc-text">停止追踪</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B8%85%E7%A9%BA%E7%BC%93%E5%AD%98"><span class="toc-text">清空缓存</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A4%BA%E4%BE%8B%E4%BD%BF%E7%94%A8-kprobe-%E8%B7%9F%E8%B8%AA__setup_irq"><span class="toc-text">示例：使用 kprobe
-跟踪__setup_irq</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#tracepoint-%E5%86%85%E6%A0%B8%E6%8F%92%E6%A1%A9"><span class="toc-text">tracepoint 内核插桩</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#tracepoint-%E7%BB%93%E6%9E%84%E4%BD%93"><span class="toc-text">tracepoint 结构体</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%9B%E5%BB%BA-tracepoint"><span class="toc-text">创建 tracepoint</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E4%B8%AD%E8%B0%83%E7%94%A8-tracepoint"><span class="toc-text">代码中调用 tracepoint</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%85%E6%A0%B8%E4%B8%AD%E5%8A%A8%E6%80%81%E6%9F%A5%E7%9C%8B%E7%9B%B8%E5%85%B3%E6%A1%A9%E5%87%BD%E6%95%B0%E7%9A%84%E6%89%93%E5%8D%B0"><span class="toc-text">内核中动态查看相关桩函数的打印</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#trace_printk"><span class="toc-text">trace_printk</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#perf-%E6%80%A7%E8%83%BD%E5%88%86%E6%9E%90%E5%B7%A5%E5%85%B7"><span class="toc-text">perf 性能分析工具</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E5%8F%AF%E7%94%A8%E7%9A%84%E6%80%A7%E8%83%BD%E4%BA%8B%E4%BB%B6"><span class="toc-text">查看可用的性能事件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%9F%E6%88%90%E7%81%AB%E7%84%B0%E5%9B%BE"><span class="toc-text">生成火焰图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%9E%E6%88%98"><span class="toc-text">实战</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81"><span class="toc-text">代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%80%97%E6%97%B6%E6%8E%92%E6%9F%A5"><span class="toc-text">耗时排查</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%81%AB%E7%84%B0%E5%9B%BE"><span class="toc-text">火焰图</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-trace"><span class="toc-text">qemu trace</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#qemu%E8%B5%B7%E8%99%9A%E6%9C%BA%E6%97%B6%E4%BD%BF%E7%94%A8%E5%B7%B2%E6%9C%89%E7%9A%84-trace"><span class="toc-text">qemu起虚机时使用已有的 trace</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E4%B8%AD%E6%B7%BB%E5%8A%A0-trace"><span class="toc-text">代码中添加 trace</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qemu-ioctl-invalid-argument"><span class="toc-text">qemu ioctl invalid argument</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#tmp"><span class="toc-text">tmp</span></a></li></ol>
-        </details>
-    
     <article class="article-entry">
         <p>当我们需要查看<strong>内核中函数是否调用、入参值是否符合预期、函数返回值、函数调用栈</strong>等问题时，我们可以在启动机器后，通过<code>trace</code>方法来动态获取这些信息。</p>
 <p><code>ftrace</code>是最常用的工具，其中<code>kprobe</code>和<code>tracepoint</code>是其中的两个子工具。</p>
@@ -1075,6 +1065,28 @@ Guest 的 close() 系统调用
 </footer>
 
         </div>
+        <!-- toc: fixed overlay on the right, collapsed to a tab until clicked -->
+        
+            <div class="toc-wrapper toc-wrapper-loding toc-hide-children" style=
+
+
+
+
+
+
+
+    top:50vh;
+
+>
+                <div class="toc-catalog">
+                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
+                </div>
+                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%80%9A%E7%94%A8%E6%93%8D%E4%BD%9C"><span class="toc-text">通用操作</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%87%E6%BB%A4"><span class="toc-text">过滤</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E6%9C%89%E5%93%AA%E4%BA%9B%E5%8F%AF%E7%94%A8%E7%9A%84-trace-events"><span class="toc-text">查看有哪些可用的 trace
+events</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#set_event-%E8%AE%BE%E7%BD%AE%E8%B7%9F%E8%B8%AA%E7%9A%84%E4%BA%8B%E4%BB%B6"><span class="toc-text">set_event 设置跟踪的事件</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#kprobe"><span class="toc-text">kprobe</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B"><span class="toc-text">查看</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A6%81%E7%94%A8%E6%89%80%E6%9C%89%E5%B7%B2%E5%AD%98%E5%9C%A8%E7%9A%84-kprobe-%E4%BA%8B%E4%BB%B6"><span class="toc-text">禁用所有已存在的 kprobe 事件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B7%BB%E5%8A%A0-kprobe-%E4%BA%8B%E4%BB%B6%E5%88%B0-kprobe_events"><span class="toc-text">添加 kprobe 事件到
+kprobe_events</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%87%E6%BB%A4%E7%A6%81%E6%AD%A2%E8%BE%93%E5%87%BA%E8%B0%83%E7%94%A8%E6%A0%88"><span class="toc-text">过滤、禁止输出调用栈</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%90%AF%E5%8A%A8%E8%BF%BD%E8%B8%AA"><span class="toc-text">启动追踪</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E8%BE%93%E5%87%BA"><span class="toc-text">查看输出</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%81%9C%E6%AD%A2%E8%BF%BD%E8%B8%AA"><span class="toc-text">停止追踪</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B8%85%E7%A9%BA%E7%BC%93%E5%AD%98"><span class="toc-text">清空缓存</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A4%BA%E4%BE%8B%E4%BD%BF%E7%94%A8-kprobe-%E8%B7%9F%E8%B8%AA__setup_irq"><span class="toc-text">示例：使用 kprobe
+跟踪__setup_irq</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#tracepoint-%E5%86%85%E6%A0%B8%E6%8F%92%E6%A1%A9"><span class="toc-text">tracepoint 内核插桩</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#tracepoint-%E7%BB%93%E6%9E%84%E4%BD%93"><span class="toc-text">tracepoint 结构体</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%9B%E5%BB%BA-tracepoint"><span class="toc-text">创建 tracepoint</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E4%B8%AD%E8%B0%83%E7%94%A8-tracepoint"><span class="toc-text">代码中调用 tracepoint</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%85%E6%A0%B8%E4%B8%AD%E5%8A%A8%E6%80%81%E6%9F%A5%E7%9C%8B%E7%9B%B8%E5%85%B3%E6%A1%A9%E5%87%BD%E6%95%B0%E7%9A%84%E6%89%93%E5%8D%B0"><span class="toc-text">内核中动态查看相关桩函数的打印</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#trace_printk"><span class="toc-text">trace_printk</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#perf-%E6%80%A7%E8%83%BD%E5%88%86%E6%9E%90%E5%B7%A5%E5%85%B7"><span class="toc-text">perf 性能分析工具</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E5%8F%AF%E7%94%A8%E7%9A%84%E6%80%A7%E8%83%BD%E4%BA%8B%E4%BB%B6"><span class="toc-text">查看可用的性能事件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%9F%E6%88%90%E7%81%AB%E7%84%B0%E5%9B%BE"><span class="toc-text">生成火焰图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%9E%E6%88%98"><span class="toc-text">实战</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81"><span class="toc-text">代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%80%97%E6%97%B6%E6%8E%92%E6%9F%A5"><span class="toc-text">耗时排查</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%81%AB%E7%84%B0%E5%9B%BE"><span class="toc-text">火焰图</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#qemu-trace"><span class="toc-text">qemu trace</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#qemu%E8%B5%B7%E8%99%9A%E6%9C%BA%E6%97%B6%E4%BD%BF%E7%94%A8%E5%B7%B2%E6%9C%89%E7%9A%84-trace"><span class="toc-text">qemu起虚机时使用已有的 trace</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E4%B8%AD%E6%B7%BB%E5%8A%A0-trace"><span class="toc-text">代码中添加 trace</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#qemu-ioctl-invalid-argument"><span class="toc-text">qemu ioctl invalid argument</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#tmp"><span class="toc-text">tmp</span></a></li></ol>
+            </div>
+        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3366,9 +3378,9 @@ Guest 的 close() 系统调用
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227d"></script>
+        <script src="/scripts/main.js?v=20261227e"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227d"></script>
+        <script src="/scripts/dark.js?v=20261227e"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3392,7 +3404,7 @@ Guest 的 close() 系统调用
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227d" defer></script>
+            <script src="/scripts/search.js?v=20261227e" defer></script>
         
         <!-- busuanzi -->
         
@@ -3402,7 +3414,7 @@ Guest 的 close() 系统调用
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227d" async></script>
+            <script src="/scripts/share.js?v=20261227e" async></script>
         
         <!-- mermaid -->
         

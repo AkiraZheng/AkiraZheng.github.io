@@ -195,14 +195,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227e" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227e" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227e" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227e" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227e" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -497,32 +497,6 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
-    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
-    
-        <details class="toc-inline">
-            <summary class="toc-inline-summary">目录</summary>
-            <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#hacdbs-v2-%E7%A1%AC%E4%BB%B6%E8%84%8F%E4%BD%8D%E6%B8%85%E7%90%86%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-%E5%9F%BA%E4%BA%8E-leo-bras-patch-v2"><span class="toc-text">HACDBS v2
-硬件脏位清理深度解析 — 基于 Leo Bras patch v2</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80pte.dbm-%E4%BD%8D%E7%9A%84%E7%9C%9F%E5%AE%9E%E4%BD%8D%E7%BD%AE"><span class="toc-text">一、PTE.DBM 位的真实位置</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8Chw_entries-%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%BC%96%E7%A0%81"><span class="toc-text">二、hw_entries 数据结构与编码</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89bitmap-index-ipamask_to_hdbss-%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90"><span class="toc-text">三、bitmap index →
-IPA：mask_to_hdbss 源码解析</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9B%9Bdirty_bit_clear%E8%BD%AF%E4%BB%B6%E5%81%9A%E7%9A%84%E4%B8%8D%E6%98%AF%E6%B8%85-dirty"><span class="toc-text">四、dirty_bit_clear：软件做的不是&quot;清
-dirty&quot;</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%94%E7%A1%AC%E4%BB%B6-sweep-%E5%B7%A5%E4%BD%9C%E6%B5%81%E7%A8%8B"><span class="toc-text">五、硬件 sweep 工作流程</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%85%ADhacdbs-vs-%E8%BD%AF%E4%BB%B6-page-walk-%E5%85%B3%E9%94%AE%E5%B7%AE%E5%BC%82"><span class="toc-text">六、HACDBS vs 软件 page
-walk 关键差异</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%83%E5%AE%8C%E6%95%B4%E8%B0%83%E7%94%A8%E9%93%BE%E5%9F%BA%E4%BA%8E-patch-v2"><span class="toc-text">七、完整调用链（基于 patch v2）</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%85%AB%E4%B8%89%E4%B8%AA%E6%A0%B8%E5%BF%83%E9%97%AE%E9%A2%98%E7%9A%84%E6%9C%80%E7%BB%88%E5%9B%9E%E7%AD%94"><span class="toc-text">八、三个核心问题的最终回答</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%E7%A1%AC%E4%BB%B6%E4%BC%9A%E8%87%AA%E5%8A%A8%E8%AF%86%E5%88%AB-dbmwritable-dirty-writable-clean-%E5%90%97"><span class="toc-text">问题
-1：硬件会自动识别 DBM+writable-dirty → writable-clean 吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2hw_entries-%E5%AD%98%E7%9A%84%E6%98%AF%E4%BB%80%E4%B9%88%E6%98%AF%E5%90%A6%E9%9C%80%E8%A6%81%E6%8A%8A-bitmapi-%E7%9A%84-index-i-%E4%BC%A0%E7%BB%99%E7%A1%AC%E4%BB%B6"><span class="toc-text">问题
-2：hw_entries 存的是什么？是否需要把 bitmap[i] 的 index i
-传给硬件？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3dirty_bit_clear-%E5%87%BD%E6%95%B0%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E6%97%A2%E7%84%B6%E7%A1%AC%E4%BB%B6%E5%8F%AF%E4%BB%A5%E8%87%AA%E5%8A%A8%E8%AF%86%E5%88%AB%E5%92%8C%E5%A4%8D%E4%BD%8D"><span class="toc-text">问题
-3：dirty_bit_clear 函数有什么用？既然硬件可以自动识别和复位？</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B9%9D%E4%B8%BA%E4%BB%80%E4%B9%88-hacdbs-%E5%8F%AA%E5%81%9A-dirty-bit-clean-%E7%BA%AF%E5%B1%9E%E6%80%A7%E4%BF%AE%E6%94%B9-vs-%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86%E6%93%8D%E4%BD%9C"><span class="toc-text">九、为什么
-HACDBS 只做 dirty bit clean？—— 纯属性修改 vs 内存管理操作</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BA%AF%E5%B1%9E%E6%80%A7%E4%BF%AE%E6%94%B9%E7%9A%84%E7%89%B9%E5%BE%81"><span class="toc-text">9.1 纯属性修改的特征</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A1%AC%E4%BB%B6%E5%81%9A%E4%BD%8D%E7%BF%BB%E8%BD%AC%E7%9A%84%E6%B5%81%E7%A8%8B"><span class="toc-text">9.2 硬件做&quot;位翻转&quot;的流程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%93%AA%E4%BA%9B-pte-%E6%93%8D%E4%BD%9C%E7%A1%AC%E4%BB%B6%E5%81%9A%E4%B8%8D%E4%BA%86"><span class="toc-text">9.3 哪些 PTE 操作硬件做不了</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%9B%E5%BB%BA%E6%96%B0-ptemap-%E5%BF%85%E9%A1%BB%E8%BD%AF%E4%BB%B6%E5%81%9A"><span class="toc-text">9.3.1 创建新 PTE（map）——
-必须软件做</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8B%86%E5%A4%A7%E9%A1%B5split-block-descriptor-%E5%BF%85%E9%A1%BB%E8%BD%AF%E4%BB%B6%E5%81%9A"><span class="toc-text">9.3.2 拆大页（split
-block descriptor）—— 必须软件做</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%A0%E9%99%A4-pteunmap-%E5%BF%85%E9%A1%BB%E8%BD%AF%E4%BB%B6%E5%81%9A"><span class="toc-text">9.3.3 删除 PTE（unmap）——
-必须软件做</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BF%AE%E6%94%B9-hpamove-page-%E5%BF%85%E9%A1%BB%E8%BD%AF%E4%BB%B6%E5%81%9A"><span class="toc-text">9.3.4 修改 HPA（move page）——
-必须软件做</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%8F%A5%E8%AF%9D%E6%9C%AC%E8%B4%A8"><span class="toc-text">9.4 一句话本质</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%B9%E5%BA%94%E5%88%B0-hacdbs-%E7%9A%84%E8%AE%BE%E8%AE%A1"><span class="toc-text">9.5 对应到 HACDBS 的设计</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%8D%81hw_entries-%E4%B8%8E-hdbss-%E7%9A%84%E7%B2%BE%E7%A1%AE%E5%85%B3%E7%B3%BB%E5%9F%BA%E4%BA%8E-patch-v2-%E7%9C%9F%E5%AE%9E%E6%95%B0%E6%8D%AE%E6%B5%81"><span class="toc-text">十、hw_entries
-与 HDBSS 的精确关系（基于 patch v2 真实数据流）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%91%BD%E5%90%8D%E7%9B%B4%E6%8E%A5%E5%AF%B9%E5%BA%94"><span class="toc-text">10.1 命名直接对应</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#arm%E8%A7%84%E8%8C%83%E9%87%8C-hdbss-%E7%9A%84%E5%AE%9A%E4%B9%89"><span class="toc-text">10.2 ARM规范里 HDBSS 的定义</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#hacdbsbr_el2-%E5%90%8D%E5%AD%97%E9%87%8C%E7%9A%84hdbss"><span class="toc-text">10.3 HACDBSBR_EL2
-名字里的&quot;HDBSS&quot;</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#hw_entries-%E7%9A%84%E7%9C%9F%E5%AE%9E%E6%95%B0%E6%8D%AE%E6%B5%81%E4%B8%A4%E6%9D%A1%E8%B7%AF%E5%BE%84"><span class="toc-text">10.4 hw_entries
-的真实数据流（两条路径）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-a%E4%BB%8E-dirty-bitmap-%E5%87%BA%E5%8F%91kvm_get_dirty_log"><span class="toc-text">10.4.1 路径 A：从
-dirty bitmap 出发（KVM_GET_DIRTY_LOG）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-b%E4%BB%8E-dirty-ring-%E5%87%BA%E5%8F%91kvm_dirty_ring"><span class="toc-text">10.4.2 路径 B：从 dirty
-ring 出发（KVM_DIRTY_RING）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E5%AE%9E%E8%B0%83%E7%94%A8%E8%8A%82%E5%A5%8F%E6%89%B9%E9%87%8F%E5%A1%AB%E5%85%85-%E6%BB%A1%E5%88%99%E8%A7%A6%E5%8F%91"><span class="toc-text">10.5 真实调用节奏：批量填充 +
-满则触发</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%8F%A5%E8%AF%9D%E6%80%BB%E7%BB%93"><span class="toc-text">10.6 一句话总结</span></a></li></ol></li></ol>
-        </details>
-    
     <article class="article-entry">
         <h1 id="hacdbs-v2-硬件脏位清理深度解析-基于-leo-bras-patch-v2">HACDBS v2
 硬件脏位清理深度解析 — 基于 Leo Bras patch v2</h1>
@@ -1283,6 +1257,44 @@ PTE.W，完成后触发 HACDBS 中断唤醒 CPU。</p>
 </footer>
 
         </div>
+        <!-- toc: fixed overlay on the right, collapsed to a tab until clicked -->
+        
+            <div class="toc-wrapper toc-wrapper-loding toc-hide-children" style=
+
+
+
+
+
+
+
+    top:50vh;
+
+>
+                <div class="toc-catalog">
+                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
+                </div>
+                <ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#hacdbs-v2-%E7%A1%AC%E4%BB%B6%E8%84%8F%E4%BD%8D%E6%B8%85%E7%90%86%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-%E5%9F%BA%E4%BA%8E-leo-bras-patch-v2"><span class="toc-text">HACDBS v2
+硬件脏位清理深度解析 — 基于 Leo Bras patch v2</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80pte.dbm-%E4%BD%8D%E7%9A%84%E7%9C%9F%E5%AE%9E%E4%BD%8D%E7%BD%AE"><span class="toc-text">一、PTE.DBM 位的真实位置</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%8Chw_entries-%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%BC%96%E7%A0%81"><span class="toc-text">二、hw_entries 数据结构与编码</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%89bitmap-index-ipamask_to_hdbss-%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90"><span class="toc-text">三、bitmap index →
+IPA：mask_to_hdbss 源码解析</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9B%9Bdirty_bit_clear%E8%BD%AF%E4%BB%B6%E5%81%9A%E7%9A%84%E4%B8%8D%E6%98%AF%E6%B8%85-dirty"><span class="toc-text">四、dirty_bit_clear：软件做的不是&quot;清
+dirty&quot;</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BA%94%E7%A1%AC%E4%BB%B6-sweep-%E5%B7%A5%E4%BD%9C%E6%B5%81%E7%A8%8B"><span class="toc-text">五、硬件 sweep 工作流程</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%85%ADhacdbs-vs-%E8%BD%AF%E4%BB%B6-page-walk-%E5%85%B3%E9%94%AE%E5%B7%AE%E5%BC%82"><span class="toc-text">六、HACDBS vs 软件 page
+walk 关键差异</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%83%E5%AE%8C%E6%95%B4%E8%B0%83%E7%94%A8%E9%93%BE%E5%9F%BA%E4%BA%8E-patch-v2"><span class="toc-text">七、完整调用链（基于 patch v2）</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%85%AB%E4%B8%89%E4%B8%AA%E6%A0%B8%E5%BF%83%E9%97%AE%E9%A2%98%E7%9A%84%E6%9C%80%E7%BB%88%E5%9B%9E%E7%AD%94"><span class="toc-text">八、三个核心问题的最终回答</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%E7%A1%AC%E4%BB%B6%E4%BC%9A%E8%87%AA%E5%8A%A8%E8%AF%86%E5%88%AB-dbmwritable-dirty-writable-clean-%E5%90%97"><span class="toc-text">问题
+1：硬件会自动识别 DBM+writable-dirty → writable-clean 吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2hw_entries-%E5%AD%98%E7%9A%84%E6%98%AF%E4%BB%80%E4%B9%88%E6%98%AF%E5%90%A6%E9%9C%80%E8%A6%81%E6%8A%8A-bitmapi-%E7%9A%84-index-i-%E4%BC%A0%E7%BB%99%E7%A1%AC%E4%BB%B6"><span class="toc-text">问题
+2：hw_entries 存的是什么？是否需要把 bitmap[i] 的 index i
+传给硬件？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3dirty_bit_clear-%E5%87%BD%E6%95%B0%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E6%97%A2%E7%84%B6%E7%A1%AC%E4%BB%B6%E5%8F%AF%E4%BB%A5%E8%87%AA%E5%8A%A8%E8%AF%86%E5%88%AB%E5%92%8C%E5%A4%8D%E4%BD%8D"><span class="toc-text">问题
+3：dirty_bit_clear 函数有什么用？既然硬件可以自动识别和复位？</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B9%9D%E4%B8%BA%E4%BB%80%E4%B9%88-hacdbs-%E5%8F%AA%E5%81%9A-dirty-bit-clean-%E7%BA%AF%E5%B1%9E%E6%80%A7%E4%BF%AE%E6%94%B9-vs-%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86%E6%93%8D%E4%BD%9C"><span class="toc-text">九、为什么
+HACDBS 只做 dirty bit clean？—— 纯属性修改 vs 内存管理操作</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BA%AF%E5%B1%9E%E6%80%A7%E4%BF%AE%E6%94%B9%E7%9A%84%E7%89%B9%E5%BE%81"><span class="toc-text">9.1 纯属性修改的特征</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A1%AC%E4%BB%B6%E5%81%9A%E4%BD%8D%E7%BF%BB%E8%BD%AC%E7%9A%84%E6%B5%81%E7%A8%8B"><span class="toc-text">9.2 硬件做&quot;位翻转&quot;的流程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%93%AA%E4%BA%9B-pte-%E6%93%8D%E4%BD%9C%E7%A1%AC%E4%BB%B6%E5%81%9A%E4%B8%8D%E4%BA%86"><span class="toc-text">9.3 哪些 PTE 操作硬件做不了</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%9B%E5%BB%BA%E6%96%B0-ptemap-%E5%BF%85%E9%A1%BB%E8%BD%AF%E4%BB%B6%E5%81%9A"><span class="toc-text">9.3.1 创建新 PTE（map）——
+必须软件做</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8B%86%E5%A4%A7%E9%A1%B5split-block-descriptor-%E5%BF%85%E9%A1%BB%E8%BD%AF%E4%BB%B6%E5%81%9A"><span class="toc-text">9.3.2 拆大页（split
+block descriptor）—— 必须软件做</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%A0%E9%99%A4-pteunmap-%E5%BF%85%E9%A1%BB%E8%BD%AF%E4%BB%B6%E5%81%9A"><span class="toc-text">9.3.3 删除 PTE（unmap）——
+必须软件做</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BF%AE%E6%94%B9-hpamove-page-%E5%BF%85%E9%A1%BB%E8%BD%AF%E4%BB%B6%E5%81%9A"><span class="toc-text">9.3.4 修改 HPA（move page）——
+必须软件做</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%8F%A5%E8%AF%9D%E6%9C%AC%E8%B4%A8"><span class="toc-text">9.4 一句话本质</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%B9%E5%BA%94%E5%88%B0-hacdbs-%E7%9A%84%E8%AE%BE%E8%AE%A1"><span class="toc-text">9.5 对应到 HACDBS 的设计</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%8D%81hw_entries-%E4%B8%8E-hdbss-%E7%9A%84%E7%B2%BE%E7%A1%AE%E5%85%B3%E7%B3%BB%E5%9F%BA%E4%BA%8E-patch-v2-%E7%9C%9F%E5%AE%9E%E6%95%B0%E6%8D%AE%E6%B5%81"><span class="toc-text">十、hw_entries
+与 HDBSS 的精确关系（基于 patch v2 真实数据流）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%91%BD%E5%90%8D%E7%9B%B4%E6%8E%A5%E5%AF%B9%E5%BA%94"><span class="toc-text">10.1 命名直接对应</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#arm%E8%A7%84%E8%8C%83%E9%87%8C-hdbss-%E7%9A%84%E5%AE%9A%E4%B9%89"><span class="toc-text">10.2 ARM规范里 HDBSS 的定义</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#hacdbsbr_el2-%E5%90%8D%E5%AD%97%E9%87%8C%E7%9A%84hdbss"><span class="toc-text">10.3 HACDBSBR_EL2
+名字里的&quot;HDBSS&quot;</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#hw_entries-%E7%9A%84%E7%9C%9F%E5%AE%9E%E6%95%B0%E6%8D%AE%E6%B5%81%E4%B8%A4%E6%9D%A1%E8%B7%AF%E5%BE%84"><span class="toc-text">10.4 hw_entries
+的真实数据流（两条路径）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-a%E4%BB%8E-dirty-bitmap-%E5%87%BA%E5%8F%91kvm_get_dirty_log"><span class="toc-text">10.4.1 路径 A：从
+dirty bitmap 出发（KVM_GET_DIRTY_LOG）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-b%E4%BB%8E-dirty-ring-%E5%87%BA%E5%8F%91kvm_dirty_ring"><span class="toc-text">10.4.2 路径 B：从 dirty
+ring 出发（KVM_DIRTY_RING）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E5%AE%9E%E8%B0%83%E7%94%A8%E8%8A%82%E5%A5%8F%E6%89%B9%E9%87%8F%E5%A1%AB%E5%85%85-%E6%BB%A1%E5%88%99%E8%A7%A6%E5%8F%91"><span class="toc-text">10.5 真实调用节奏：批量填充 +
+满则触发</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%8F%A5%E8%AF%9D%E6%80%BB%E7%BB%93"><span class="toc-text">10.6 一句话总结</span></a></li></ol></li></ol>
+            </div>
+        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3574,9 +3586,9 @@ PTE.W，完成后触发 HACDBS 中断唤醒 CPU。</p>
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227d"></script>
+        <script src="/scripts/main.js?v=20261227e"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227d"></script>
+        <script src="/scripts/dark.js?v=20261227e"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3600,7 +3612,7 @@ PTE.W，完成后触发 HACDBS 中断唤醒 CPU。</p>
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227d" defer></script>
+            <script src="/scripts/search.js?v=20261227e" defer></script>
         
         <!-- busuanzi -->
         
@@ -3610,7 +3622,7 @@ PTE.W，完成后触发 HACDBS 中断唤醒 CPU。</p>
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227d" async></script>
+            <script src="/scripts/share.js?v=20261227e" async></script>
         
         <!-- mermaid -->
         

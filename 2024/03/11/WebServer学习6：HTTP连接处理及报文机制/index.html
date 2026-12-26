@@ -208,14 +208,14 @@
     }
 </style>
 
-    <link rel="preload" href="/css/style.css?v=20261227d" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <link rel="preload" href="/css/dark.css?v=20261227d" as="style">
+    <link rel="preload" href="/css/style.css?v=20261227e" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/css/dark.css?v=20261227e" as="style">
     <link rel="stylesheet" href="/css/dark.css">
-    <link rel="stylesheet" href="/css/mobile.css?v=20261227d" media="(max-width: 960px)">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261227e" media="(max-width: 960px)">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" as="script">
-    <link rel="preload" href="/scripts/main.js?v=20261227d" as="script">
-    <link rel="preload" href="/scripts/dark.js?v=20261227d" as="script">
+    <link rel="preload" href="/scripts/main.js?v=20261227e" as="script">
+    <link rel="preload" href="/scripts/dark.js?v=20261227e" as="script">
     <link rel="preload" href="/font/Oswald-Regular.ttf" as="font" crossorigin>
     <link rel="preload" href="https://at.alicdn.com/t/font_327081_1dta1rlogw17zaor.woff" as="font" crossorigin>
     <!-- algolia -->
@@ -510,22 +510,6 @@
             <img class="loading" src="/assets/loading.svg" style="display: block; margin: 6rem auto 0 auto; width: 6rem; height: 6rem;" />
             <div class="container container-unloaded">
                 <main class="main post-page">
-    <!-- inline toc: collapsed by default, sits above the article instead of a right-hand sidebar -->
-    
-        <details class="toc-inline">
-            <summary class="toc-inline-summary">目录</summary>
-            <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E4%BB%8Ehttp%E7%94%A8%E6%88%B7%E7%B1%BB%E5%9C%A8%E4%B8%BB%E7%BA%BF%E7%A8%8Bepoll%E7%9B%91%E5%90%AC%E4%B8%AD%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96%E8%AF%B4%E8%B5%B7"><span class="toc-text">一、从HTTP用户类在主线程epoll监听中的初始化说起</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#webserver.cpp%E6%96%87%E4%BB%B6%E4%B8%AD%E7%9A%84http%E7%94%A8%E6%88%B7%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-text">1.1
-WebServer.cpp文件中的HTTP用户初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#http_conn.cpp%E6%96%87%E4%BB%B6%E4%B8%AD%E7%9A%84http%E7%94%A8%E6%88%B7%E5%88%9D%E5%A7%8B%E5%8C%96%E5%87%BD%E6%95%B0%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-text">1.2
-http_conn.cpp文件中的HTTP用户初始化函数的实现</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%B9http_conn%E7%B1%BB%E4%B8%AD%E7%9A%84%E5%8F%98%E9%87%8F%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-text">对http_conn类中的变量初始化</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%B9%E4%B8%BB%E5%87%BD%E6%95%B0%E4%B8%AD%E7%9A%84epoll%E7%9B%91%E5%90%AC%E8%AF%A5%E5%AE%A2%E6%88%B7%E7%AB%AFsocketfd%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-text">对主函数中的epoll监听该客户端socketfd的初始化</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E9%80%9A%E8%BF%87reactor%E5%92%8Cproactor%E4%B8%A4%E7%A7%8D%E4%BA%8B%E4%BB%B6%E5%A4%84%E7%90%86%E6%A8%A1%E5%BC%8F%E7%90%86%E8%A7%A3http%E7%9A%84%E8%AF%BB%E4%BA%8B%E4%BB%B6%E5%A4%84%E7%90%86"><span class="toc-text">二、通过Reactor和Proactor两种事件处理模式理解HTTP的读事件处理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#read_once%E5%87%BD%E6%95%B0%E5%A4%84%E7%90%86socketfd%E7%9A%84%E8%AF%BB%E4%BA%8B%E4%BB%B6"><span class="toc-text">1.
-read_once()函数处理socketfd的读事件</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#process%E5%87%BD%E6%95%B0%E8%BF%9B%E8%A1%8C%E6%8A%A5%E6%96%87%E8%A7%A3%E6%9E%90%E5%92%8C%E5%A4%84%E7%90%86"><span class="toc-text">2.
-process()函数进行报文解析和处理</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89http%E6%8A%A5%E6%96%87%E7%9A%84%E4%B8%BB%E4%BB%8E%E7%8A%B6%E6%80%81%E6%9C%BA%E8%A7%A3%E6%9E%90%E6%A8%A1%E5%BC%8F"><span class="toc-text">三、HTTP报文的主从状态机解析模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BB%E4%BB%8E%E7%8A%B6%E6%80%81%E6%9C%BA%E6%A8%A1%E5%BC%8F"><span class="toc-text">3.1 主从状态机模式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#http%E6%8A%A5%E6%96%87%E6%A0%BC%E5%BC%8F"><span class="toc-text">3.2 HTTP报文格式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8E%E7%8A%B6%E6%80%81%E6%9C%BA%E7%9A%84%E5%AE%9E%E7%8E%B0%E9%80%BB%E8%BE%91"><span class="toc-text">3.3 从状态机的实现逻辑</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BB%E7%8A%B6%E6%80%81%E6%9C%BA%E7%9A%84%E5%AE%9E%E7%8E%B0%E9%80%BB%E8%BE%91"><span class="toc-text">3.4 主状态机的实现逻辑</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E4%B8%BB%E7%8A%B6%E6%80%81%E6%9C%BA%E4%B8%89%E9%83%A8%E5%88%86%E7%9A%84%E8%A7%A3%E6%9E%90%E9%80%BB%E8%BE%91"><span class="toc-text">四、主状态机三部分的解析逻辑</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E6%9E%90%E8%AF%B7%E6%B1%82%E8%A1%8C"><span class="toc-text">4.1 解析请求行</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E6%9E%90%E8%AF%B7%E6%B1%82%E5%A4%B4"><span class="toc-text">4.2 解析请求头</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E6%9E%90%E8%AF%B7%E6%B1%82%E5%86%85%E5%AE%B9"><span class="toc-text">4.3 解析请求内容</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E6%8A%A5%E6%96%87%E5%93%8D%E5%BA%94"><span class="toc-text">五、报文响应</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#do_request%E5%87%BD%E6%95%B0%E8%A7%A3%E6%9E%90%E8%AF%B7%E6%B1%82%E8%B5%84%E6%BA%90%E8%B7%AF%E5%BE%84"><span class="toc-text">5.1
-do_request函数解析请求资源路径</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%93%E5%8C%85%E5%93%8D%E5%BA%94%E6%8A%A5%E6%96%87"><span class="toc-text">5.2 打包响应报文</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%AF%B7%E6%B1%82%E6%8A%A5%E6%96%87%E5%A4%84%E7%90%86%E7%9A%848%E7%A7%8D%E7%BB%93%E6%9E%9C"><span class="toc-text">5.2.1 请求报文处理的8种结果</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#http_conn%E7%B1%BB%E4%B8%AD%E7%9A%84process_write%E5%87%BD%E6%95%B0"><span class="toc-text">5.2.2
-http_conn类中的process_write函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AE%9E%E7%8E%B0process_write%E7%9A%84%E5%90%84%E8%A1%8C%E6%8A%A5%E6%96%87%E6%89%93%E5%8C%85%E5%87%BD%E6%95%B0"><span class="toc-text">5.2.3
-实现process_write的各行报文打包函数</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E5%86%8Cepoll%E5%86%99%E4%BA%8B%E4%BB%B6%E5%8F%91%E9%80%81%E5%93%8D%E5%BA%94%E6%8A%A5%E6%96%87"><span class="toc-text">5.3
-注册epoll写事件发送响应报文</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E6%B5%85%E8%81%8A%E4%B8%80%E4%B8%8Bmmap%E5%BB%B6%E7%94%B3%E7%9A%84%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84%E9%97%AE%E9%A2%98"><span class="toc-text">六、浅聊一下mmap延申的内存映射问题</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%99%9A%E6%8B%9F%E5%86%85%E5%AD%98vs%E7%89%A9%E7%90%86%E5%86%85%E5%AD%98%E5%92%8C%E9%A9%BB%E7%95%99%E5%86%85%E5%AD%98"><span class="toc-text">6.1
-虚拟内存vs物理内存和驻留内存</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%BE%E8%A7%A3%E4%B8%89%E7%A7%8D%E5%86%85%E5%AD%98%E7%9A%84%E5%85%B3%E8%81%94"><span class="toc-text">6.2 图解三种内存的关联</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%86%85%E5%AD%98%E5%85%B1%E4%BA%AB"><span class="toc-text">6.3 内存共享</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8Ec%E7%9A%84%E8%A7%92%E5%BA%A6%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84"><span class="toc-text">6.4 从C++的角度深入理解内存映射</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#c%E5%86%85%E5%AD%98%E5%88%86%E5%8C%BA"><span class="toc-text">6.4.1 C++内存分区</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%86%85%E5%AD%98%E7%9A%84%E5%BB%B6%E8%BF%9F%E5%88%86%E9%85%8D"><span class="toc-text">6.4.2 内存的延迟分配</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%86%85%E5%AD%98%E7%A9%BA%E6%B4%9E%E9%97%AE%E9%A2%98"><span class="toc-text">6.4.3 内存空洞问题</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#mmap%E7%9A%84%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84"><span class="toc-text">6.4.4 mmap的内存映射</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%82%E8%80%83"><span class="toc-text">6.5 参考</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E6%80%BB%E7%BB%93"><span class="toc-text">七、总结</span></a></li></ol>
-        </details>
-    
     <article class="article-entry">
         <h2 id="一从http用户类在主线程epoll监听中的初始化说起">一、从HTTP用户类在主线程epoll监听中的初始化说起</h2>
 <h3 id="webserver.cpp文件中的http用户初始化">1.1
@@ -1037,6 +1021,34 @@ new 或 malloc ）和释放（使⽤ delete 或 free ）。（先进先出）</l
 </footer>
 
         </div>
+        <!-- toc: fixed overlay on the right, collapsed to a tab until clicked -->
+        
+            <div class="toc-wrapper toc-wrapper-loding toc-hide-children" style=
+
+
+
+
+
+
+
+    top:50vh;
+
+>
+                <div class="toc-catalog">
+                    <span class="iconfont-archer catalog-icon">&#xe613;</span><span>CATALOG</span>
+                </div>
+                <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E4%BB%8Ehttp%E7%94%A8%E6%88%B7%E7%B1%BB%E5%9C%A8%E4%B8%BB%E7%BA%BF%E7%A8%8Bepoll%E7%9B%91%E5%90%AC%E4%B8%AD%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96%E8%AF%B4%E8%B5%B7"><span class="toc-text">一、从HTTP用户类在主线程epoll监听中的初始化说起</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#webserver.cpp%E6%96%87%E4%BB%B6%E4%B8%AD%E7%9A%84http%E7%94%A8%E6%88%B7%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-text">1.1
+WebServer.cpp文件中的HTTP用户初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#http_conn.cpp%E6%96%87%E4%BB%B6%E4%B8%AD%E7%9A%84http%E7%94%A8%E6%88%B7%E5%88%9D%E5%A7%8B%E5%8C%96%E5%87%BD%E6%95%B0%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-text">1.2
+http_conn.cpp文件中的HTTP用户初始化函数的实现</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%B9http_conn%E7%B1%BB%E4%B8%AD%E7%9A%84%E5%8F%98%E9%87%8F%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-text">对http_conn类中的变量初始化</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%B9%E4%B8%BB%E5%87%BD%E6%95%B0%E4%B8%AD%E7%9A%84epoll%E7%9B%91%E5%90%AC%E8%AF%A5%E5%AE%A2%E6%88%B7%E7%AB%AFsocketfd%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-text">对主函数中的epoll监听该客户端socketfd的初始化</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E9%80%9A%E8%BF%87reactor%E5%92%8Cproactor%E4%B8%A4%E7%A7%8D%E4%BA%8B%E4%BB%B6%E5%A4%84%E7%90%86%E6%A8%A1%E5%BC%8F%E7%90%86%E8%A7%A3http%E7%9A%84%E8%AF%BB%E4%BA%8B%E4%BB%B6%E5%A4%84%E7%90%86"><span class="toc-text">二、通过Reactor和Proactor两种事件处理模式理解HTTP的读事件处理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#read_once%E5%87%BD%E6%95%B0%E5%A4%84%E7%90%86socketfd%E7%9A%84%E8%AF%BB%E4%BA%8B%E4%BB%B6"><span class="toc-text">1.
+read_once()函数处理socketfd的读事件</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#process%E5%87%BD%E6%95%B0%E8%BF%9B%E8%A1%8C%E6%8A%A5%E6%96%87%E8%A7%A3%E6%9E%90%E5%92%8C%E5%A4%84%E7%90%86"><span class="toc-text">2.
+process()函数进行报文解析和处理</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89http%E6%8A%A5%E6%96%87%E7%9A%84%E4%B8%BB%E4%BB%8E%E7%8A%B6%E6%80%81%E6%9C%BA%E8%A7%A3%E6%9E%90%E6%A8%A1%E5%BC%8F"><span class="toc-text">三、HTTP报文的主从状态机解析模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BB%E4%BB%8E%E7%8A%B6%E6%80%81%E6%9C%BA%E6%A8%A1%E5%BC%8F"><span class="toc-text">3.1 主从状态机模式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#http%E6%8A%A5%E6%96%87%E6%A0%BC%E5%BC%8F"><span class="toc-text">3.2 HTTP报文格式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8E%E7%8A%B6%E6%80%81%E6%9C%BA%E7%9A%84%E5%AE%9E%E7%8E%B0%E9%80%BB%E8%BE%91"><span class="toc-text">3.3 从状态机的实现逻辑</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BB%E7%8A%B6%E6%80%81%E6%9C%BA%E7%9A%84%E5%AE%9E%E7%8E%B0%E9%80%BB%E8%BE%91"><span class="toc-text">3.4 主状态机的实现逻辑</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E4%B8%BB%E7%8A%B6%E6%80%81%E6%9C%BA%E4%B8%89%E9%83%A8%E5%88%86%E7%9A%84%E8%A7%A3%E6%9E%90%E9%80%BB%E8%BE%91"><span class="toc-text">四、主状态机三部分的解析逻辑</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E6%9E%90%E8%AF%B7%E6%B1%82%E8%A1%8C"><span class="toc-text">4.1 解析请求行</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E6%9E%90%E8%AF%B7%E6%B1%82%E5%A4%B4"><span class="toc-text">4.2 解析请求头</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E6%9E%90%E8%AF%B7%E6%B1%82%E5%86%85%E5%AE%B9"><span class="toc-text">4.3 解析请求内容</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E6%8A%A5%E6%96%87%E5%93%8D%E5%BA%94"><span class="toc-text">五、报文响应</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#do_request%E5%87%BD%E6%95%B0%E8%A7%A3%E6%9E%90%E8%AF%B7%E6%B1%82%E8%B5%84%E6%BA%90%E8%B7%AF%E5%BE%84"><span class="toc-text">5.1
+do_request函数解析请求资源路径</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%93%E5%8C%85%E5%93%8D%E5%BA%94%E6%8A%A5%E6%96%87"><span class="toc-text">5.2 打包响应报文</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%AF%B7%E6%B1%82%E6%8A%A5%E6%96%87%E5%A4%84%E7%90%86%E7%9A%848%E7%A7%8D%E7%BB%93%E6%9E%9C"><span class="toc-text">5.2.1 请求报文处理的8种结果</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#http_conn%E7%B1%BB%E4%B8%AD%E7%9A%84process_write%E5%87%BD%E6%95%B0"><span class="toc-text">5.2.2
+http_conn类中的process_write函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AE%9E%E7%8E%B0process_write%E7%9A%84%E5%90%84%E8%A1%8C%E6%8A%A5%E6%96%87%E6%89%93%E5%8C%85%E5%87%BD%E6%95%B0"><span class="toc-text">5.2.3
+实现process_write的各行报文打包函数</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E5%86%8Cepoll%E5%86%99%E4%BA%8B%E4%BB%B6%E5%8F%91%E9%80%81%E5%93%8D%E5%BA%94%E6%8A%A5%E6%96%87"><span class="toc-text">5.3
+注册epoll写事件发送响应报文</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E6%B5%85%E8%81%8A%E4%B8%80%E4%B8%8Bmmap%E5%BB%B6%E7%94%B3%E7%9A%84%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84%E9%97%AE%E9%A2%98"><span class="toc-text">六、浅聊一下mmap延申的内存映射问题</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%99%9A%E6%8B%9F%E5%86%85%E5%AD%98vs%E7%89%A9%E7%90%86%E5%86%85%E5%AD%98%E5%92%8C%E9%A9%BB%E7%95%99%E5%86%85%E5%AD%98"><span class="toc-text">6.1
+虚拟内存vs物理内存和驻留内存</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%BE%E8%A7%A3%E4%B8%89%E7%A7%8D%E5%86%85%E5%AD%98%E7%9A%84%E5%85%B3%E8%81%94"><span class="toc-text">6.2 图解三种内存的关联</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%86%85%E5%AD%98%E5%85%B1%E4%BA%AB"><span class="toc-text">6.3 内存共享</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8Ec%E7%9A%84%E8%A7%92%E5%BA%A6%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84"><span class="toc-text">6.4 从C++的角度深入理解内存映射</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#c%E5%86%85%E5%AD%98%E5%88%86%E5%8C%BA"><span class="toc-text">6.4.1 C++内存分区</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%86%85%E5%AD%98%E7%9A%84%E5%BB%B6%E8%BF%9F%E5%88%86%E9%85%8D"><span class="toc-text">6.4.2 内存的延迟分配</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%86%85%E5%AD%98%E7%A9%BA%E6%B4%9E%E9%97%AE%E9%A2%98"><span class="toc-text">6.4.3 内存空洞问题</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#mmap%E7%9A%84%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84"><span class="toc-text">6.4.4 mmap的内存映射</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%82%E8%80%83"><span class="toc-text">6.5 参考</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E6%80%BB%E7%BB%93"><span class="toc-text">七、总结</span></a></li></ol>
+            </div>
+        
         <!-- sidebar -->
         <div class="sidebar sidebar-hide">
     <ul class="sidebar-tabs sidebar-tabs-active-0">
@@ -3328,9 +3340,9 @@ new 或 malloc ）和释放（使⽤ delete 或 free ）。（先进先出）</l
 
 
         <!-- main func -->
-        <script src="/scripts/main.js?v=20261227d"></script>
+        <script src="/scripts/main.js?v=20261227e"></script>
         <!-- dark mode -->
-        <script src="/scripts/dark.js?v=20261227d"></script>
+        <script src="/scripts/dark.js?v=20261227e"></script>
         <!-- fancybox -->
         <script src="https://cdn.jsdelivr.net/npm/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" defer></script>
         <!-- algolia -->
@@ -3354,7 +3366,7 @@ new 或 malloc ）和释放（使⽤ delete 或 free ）。（先进先出）</l
         </div>
     </div>
 </div>
-            <script src="/scripts/search.js?v=20261227d" defer></script>
+            <script src="/scripts/search.js?v=20261227e" defer></script>
         
         <!-- busuanzi -->
         
@@ -3364,7 +3376,7 @@ new 或 malloc ）和释放（使⽤ delete 或 free ）。（先进先出）</l
         
         <!-- async load share.js -->
         
-            <script src="/scripts/share.js?v=20261227d" async></script>
+            <script src="/scripts/share.js?v=20261227e" async></script>
         
         <!-- mermaid -->
         
